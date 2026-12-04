@@ -5,7 +5,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#f5f7f4"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title', 'Dashboard') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=3">
     @stack('head')
 </head>
 <body class="app-body">
@@ -36,8 +36,8 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=2" defer></script>
-<script src="{{ asset('assets/app.js') }}?v=2" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=3" defer></script>
+<script src="{{ asset('assets/app.js') }}?v=3" defer></script>
 <script>if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('{{ asset("sw.js") }}').catch(()=>{}));</script>
 @stack('scripts')
 </body></html>

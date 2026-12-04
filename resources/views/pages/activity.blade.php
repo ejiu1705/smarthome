@@ -21,7 +21,7 @@
 <div class="history-list">
   @forelse($commands as $command)
     <article class="history-card">
-      <div class="history-icon">⌁</div>
+      <div class="history-icon"><x-icon name="activity" /></div>
       <div class="history-content">
         <b>{{ str_replace(['.','_'],[' · ',' '], $command->action) }}@if($command->value) ({{ $command->value }})@endif</b>
         <span>{{ $command->created_at?->format('d M Y, H:i:s') }} · {{ $command->device_key }} · ID: {{ \Illuminate\Support\Str::limit($command->request_id, 8, '') }}</span>
@@ -39,9 +39,9 @@
     </article>
   @empty
     <div class="empty-state">
-      <div class="empty-icon">◷</div>
+      <div class="empty-icon"><x-icon name="clock" /></div>
       <h3>Belum ada aktivitas</h3>
-      <p>Perintah yang kamu kirim dari menu Kontrol, Otomasi, atau Debug akan tercatat di sini.</p>
+      <p>Perintah yang Anda kirim dari menu Kontrol, Otomasi, atau Debug akan tercatat di sini.</p>
       <a class="button button-primary" href="{{ route('devices') }}">Buka kontrol</a>
     </div>
   @endforelse

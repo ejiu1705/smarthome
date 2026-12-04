@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // Password visibility toggles
   document.querySelectorAll('[data-toggle-password]').forEach((button) => {
     button.addEventListener('click', () => {
       const input = document.getElementById(button.dataset.togglePassword);
@@ -9,81 +10,168 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Confirmations on sensitive device/debug forms
   document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {
-      if (!window.confirm(form.dataset.confirm || 'Kirim perintah ke perangkat?')) event.preventDefault();
+      if (!window.confirm(form.dataset.confirm || 'Kirim perintah ke perangkat?')) {
+        event.preventDefault();
+      }
     });
   });
 
+  // SVG Trend Chart renderer (handles 0, 1, or N points with gradient area + dots)
   const renderTrend = (trendData) => {
     const trendSvg = document.getElementById('sensorTrend');
     if (!trendSvg || !Array.isArray(trendData)) return;
-    const makePoints = (key) => {
-      const values = trendData.map((item) => Number(item[key])).filter((value) => Number.isFinite(value));
-      if (!values.length) return '';
-      const min = Math.min(...values), max = Math.max(...values), range = max - min || 1;
-      const width = 620, height = 112, left = 10, top = 16;
-      return trendData.map((item, index) => {
-        const value = Number(item[key]);
-        if (!Number.isFinite(value)) return null;
-        const x = left + (trendData.length <= 1 ? width / 2 : index * width / (trendData.length - 1));
-        const y = top + height - ((value - min) / range) * height;
-        return `${x},${y}`;
-      }).filter(Boolean).join(' ');
+
+    const width = 620;
+    const height = 104;
+    const left = 10;
+    const top = 18;
+    const baselineY = top + height + 10;
+
+    const buildSeries = (key) => {
+      const valid = trendData
+        .map((item, index) => ({ index, val: Number(item[key]), time: item.time }))
+        .filter((p) => Number.isFinite(p.val));
+
+      if (!valid.length) return { line: '', area: '', coords: [] };
+
+      const values = valid.map((p) => p.val);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const range = max - min || 1;
+      const total = Math.max(1, trendData.length - 1);
+
+      const coords = valid.map((p) => {
+        const x = trendData.length <= 1 ? left + width / 2 : left + (p.index * width) / total;
+        const y = trendData.length <= 1 ? top + height / 2 : top + height - ((p.val - min) / range) * height;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), val: p.val, time: p.time };
+      });
+
+      const line = coords.map((c) => `${c.x},${c.y}`).join(' ');
+      const area = coords.length > 1
+        ? `${coords[0].x},${baselineY} ${line} ${coords[coords.length - 1].x},${baselineY}`
+        : '';
+
+      return { line, area, coords };
     };
-    document.getElementById('tempTrendLine')?.setAttribute('points', makePoints('temperature'));
-    document.getElementById('soilTrendLine')?.setAttribute('points', makePoints('soil'));
+
+    const temp = buildSeries('temperature');
+    const soil = buildSeries('soil');
+
+    document.getElementById('tempTrendLine')?.setAttribute('points', temp.line);
+    document.getElementById('soilTrendLine')?.setAttribute('points', soil.line);
+    document.getElementById('tempTrendArea')?.setAttribute('points', temp.area);
+    document.getElementById('soilTrendArea')?.setAttribute('points', soil.area);
+
+    const dotsGroup = document.getElementById('trendDots');
+    if (dotsGroup) {
+      const ns = 'http://www.w3.org/2000/svg';
+      dotsGroup.innerHTML = '';
+      const addDot = (c, color, label) => {
+        const circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', String(c.x));
+        circle.setAttribute('cy', String(c.y));
+        circle.setAttribute('r', trendData.length <= 3 ? '5' : '3.5');
+        circle.setAttribute('fill', color);
+        circle.setAttribute('stroke', '#ffffff');
+        circle.setAttribute('stroke-width', '2');
+        const title = document.createElementNS(ns, 'title');
+        title.textContent = `${label}: ${c.val} (${c.time || ''})`;
+        circle.appendChild(title);
+        dotsGroup.appendChild(circle);
+      };
+      // Show dots for single/few points, or last point on dense series
+      const tempDots = temp.coords.length <= 8 ? temp.coords : [temp.coords[temp.coords.length - 1]];
+      const soilDots = soil.coords.length <= 8 ? soil.coords : [soil.coords[soil.coords.length - 1]];
+      tempDots.filter(Boolean).forEach((c) => addDot(c, '#dc9a5d', 'Suhu (°C)'));
+      soilDots.filter(Boolean).forEach((c) => addDot(c, '#4b9b70', 'Tanah (%)'));
+    }
+
     const countEl = document.getElementById('trendPointCount');
     if (countEl) countEl.textContent = `${trendData.length} titik data tersimpan`;
+
+    const rangeEl = document.getElementById('trendTimeRange');
+    if (rangeEl && trendData.length >= 2) {
+      const first = trendData[0]?.time;
+      const last = trendData[trendData.length - 1]?.time;
+      if (first && last) rangeEl.textContent = `${first} — ${last}`;
+    }
   };
 
   renderTrend(window.smartHomeTrendData || []);
 
+  // Dashboard 5s live polling (delayed initial poll so entrance count-up animations never flicker)
   const dashboardUrl = window.smartHomeDashboardUrl;
   if (dashboardUrl) {
-    const text = (id, value, suffix = '') => {
+    const setText = (id, value, suffix = '') => {
       const el = document.getElementById(id);
-      if (el && value !== null && value !== undefined) el.textContent = `${value}${suffix}`;
+      if (el && value !== null && value !== undefined) {
+        el.textContent = `${value}${suffix}`;
+      }
     };
     const statusBadge = document.getElementById('connectionBadge');
+
     async function refreshDashboard() {
       try {
-        const response = await fetch(dashboardUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+        const response = await fetch(dashboardUrl, {
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+        });
         if (!response.ok) return;
         const data = await response.json();
         const r = data.reading || {};
+
         if (statusBadge) {
           statusBadge.className = `status-pill ${data.online ? 'status-online' : 'status-offline'}`;
-          statusBadge.querySelector('span').textContent = data.online ? 'Online' : 'Menunggu koneksi';
+          const span = statusBadge.querySelector('span');
+          if (span) span.textContent = data.online ? 'Online' : 'Menunggu koneksi';
         }
         if (data.health) {
-          text('healthScore', `${data.health.score}% · ${data.health.label}`);
+          setText('healthScore', `${data.health.score}% · ${data.health.label}`);
           if (data.health.wifi_rssi !== null && data.health.wifi_rssi !== undefined) {
-            text('wifiSignal', `${data.health.wifi_rssi} dBm · ${data.health.wifi_label}`);
+            setText('wifiSignal', `${data.health.wifi_rssi} dBm · ${data.health.wifi_label}`);
           }
         }
         if (data.last_seen) {
           const date = new Date(data.last_seen);
-          text('lastSeen', date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+          setText('lastSeen', date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
         }
-        text('temperatureValue', r.temperature_c);
-        text('humidityValue', r.air_humidity);
-        text('soilValue', r.soil_percent);
-        text('soilRaw', r.soil_raw);
-        text('lightValue', r.light_percent);
-        text('lightRaw', r.light_raw);
-        if (r.door_open !== null && r.door_open !== undefined) text('doorState', r.door_open ? 'Terbuka' : 'Terkunci');
-        if (r.pump_on !== null && r.pump_on !== undefined) text('pumpState', r.pump_on ? 'Menyala' : 'Mati');
-        text('wateringMode', r.watering_mode || '—');
-        if (r.motion_detected !== null && r.motion_detected !== undefined) text('motionState', r.motion_detected ? 'Terdeteksi' : 'Tidak ada');
-        text('dhtStatus', (r.payload || {}).dht_sensor || '—');
-        text('soilStatus', (r.payload || {}).soil_sensor || '—');
+
+        const errBanner = document.getElementById('activeErrorBanner');
+        const errTitle = document.getElementById('activeErrorTitle');
+        if (errBanner && typeof data.open_error_count === 'number') {
+          errBanner.style.display = data.open_error_count > 0 ? '' : 'none';
+          if (errTitle) errTitle.textContent = `${data.open_error_count} error perangkat aktif perlu ditangani`;
+        }
+
+        setText('temperatureValue', r.temperature_c);
+        setText('humidityValue', r.air_humidity);
+        setText('soilValue', r.soil_percent);
+        setText('soilRaw', r.soil_raw);
+        setText('lightValue', r.light_percent);
+        setText('lightRaw', r.light_raw);
+        if (r.door_open !== null && r.door_open !== undefined) setText('doorState', r.door_open ? 'Terbuka' : 'Terkunci');
+        if (r.pump_on !== null && r.pump_on !== undefined) setText('pumpState', r.pump_on ? 'Menyala' : 'Mati');
+        setText('wateringMode', r.watering_mode || '—');
+        if (r.motion_detected !== null && r.motion_detected !== undefined) setText('motionState', r.motion_detected ? 'Terdeteksi' : 'Tidak ada');
+        setText('dhtStatus', (r.payload || {}).dht_sensor || '—');
+        setText('soilStatus', (r.payload || {}).soil_sensor || '—');
+
+        const doorDot = document.getElementById('doorDot');
+        if (doorDot) doorDot.className = `device-state-dot ${data.online ? 'state-ok' : 'state-muted'}`;
+        const pumpDot = document.getElementById('pumpDot');
+        if (pumpDot) pumpDot.className = `device-state-dot ${r.pump_on ? 'state-active' : 'state-muted'}`;
+        const motionDot = document.getElementById('motionDot');
+        if (motionDot) motionDot.className = `device-state-dot ${r.motion_detected ? 'state-active' : 'state-muted'}`;
+
         if (Array.isArray(data.trend)) renderTrend(data.trend);
-      } catch (error) {
-        // The dashboard keeps the last known sensor values when polling is unavailable.
+      } catch (_) {
+        // Keep last known sensor values when polling is temporarily unavailable.
       }
     }
-    refreshDashboard();
+
     window.setInterval(refreshDashboard, 5000);
   }
 });

@@ -1,250 +1,83 @@
-# SmartHome Control — Laravel 13 + PostgreSQL + MQTT
+# SmartHome Control — Laravel 13 + Hybrid MQTT/HTTP + ESP32
 
-Aplikasi web mobile-first untuk memantau dan mengontrol satu ESP32 SmartHome (indoor + outdoor). UI menggunakan Blade dan CSS/JavaScript native, sehingga tidak memerlukan proses build frontend.
+Aplikasi web mobile-first untuk memantau, mengontrol jarak jauh, mengotomasi, dan mendiagnosis satu perangkat **ESP32 SmartHome (indoor + outdoor)**. Dibangun dengan Laravel 13, Blade, CSS/JS native + **GSAP 3 + ScrollTrigger + Lenis Smooth Scroll**, mendukung **MySQL, PostgreSQL, maupun SQLite**, dan siap di-deploy ke **Vercel** melalui `Dockerfile.vercel`.
 
-## Fitur yang tersedia
+## Fitur Utama
 
-- Landing page publik, registrasi, login, logout, dan session authentication.
-- Dashboard ringkas: konektivitas ESP32, suhu, kelembapan udara, kelembapan tanah, intensitas cahaya, status pintu, status pompa, dan deteksi orang.
-- Bottom tab bar mobile-first (Beranda, Kontrol, Otomasi, Debug, Profil) dengan dukungan safe-area iOS.
-- Kontrol pintu (buka/kunci), pompa (nyala/mati), serta mode penyiraman AUTO/MANUAL melalui MQTT.
-- Aturan otomasi: penyiraman berdasarkan ambang kelembapan, penutupan pintu otomatis, dan safety timeout pompa.
-- Profil: nama, email, nomor HP, foto profil, dan penggantian password.
-- Debug center: log ESP32, level error, kode kesalahan, context, dan saran pemeriksaan berbasis aturan.
-- Riwayat perintah kontrol dan status publikasi/ACK.
-- MQTT subscriber untuk telemetry/status/log/ACK, penyimpanan ke PostgreSQL, serta HTTP fallback untuk telemetry.
-- PWA manifest dan service worker untuk aset statis; halaman dashboard tetap memerlukan koneksi untuk data perangkat.
+- **Landing Page & Auth Modern:** Landing page interaktif dengan GSAP ScrollTrigger & Lenis Smooth Scroll, registrasi (otomatis menginisialisasi aturan otomasi default), login, logout, dan session authentication.
+- **Dashboard Real-Time:** Skor Kesehatan Sistem (0–100%), kualitas sinyal Wi-Fi (dBm), banner peringatan error aktif, 4 kartu sensor (suhu, kelembapan udara, kelembapan tanah, cahaya), status aktuator, serta grafik tren SVG 12 jam yang memperbarui otomatis setiap 5 detik.
+- **Kontrol Jarak Jauh Hybrid (MQTT + HTTP Queue):** Kontrol pintu utama (buka/kunci), pompa air (nyala/mati), LED indikator, buzzer peringatan, dan mode penyiraman AUTO/MANUAL — berjalan baik melalui MQTT broker maupun antrean perintah HTTP jarak jauh (*tanpa wajib Mosquitto*).
+- **Otomasi Rumah:** Konfigurasi ambang kelembapan tanah (`soil_threshold`), timer kunci pintu otomatis (`close_after_seconds`), dan pengaman durasi pompa (`max_runtime_seconds`), tersinkron ke ESP32 dengan pelacakan ACK.
+- **Debug & Recovery Center:** Auto-deteksi anomali & auto-heal pada telemetri, status broker MQTT live, tombol *Quick Recovery* ke ESP32 (`ping_status`, `safe_mode`, `reset_pump_lock`, `reset_door_lockout`, `reinit_sensor`, `restart`), manajemen status log (`Aktif`/`Selesai`), ekspor laporan diagnostik JSON, dan **Simulator Uji Coba ESP32** langsung dari browser.
+- **Aktivitas & Profil:** Riwayat perintah dengan filter status & tombol **Kirim Ulang (Retry)** untuk perintah gagal, profil pengguna dengan upload foto, PWA manifest, dan Service Worker (`sw.js`).
 
-> Data awal yang ditambahkan seeder adalah DATA DEMO agar UI tidak kosong. Dashboard menandai data demo. Setelah ESP32 mengirim telemetry, record asli akan menggantikan record terbaru dan data live ditampilkan.
+## Instalasi Lokal (Laragon / Windows)
 
-## Persyaratan
-
-- PHP **8.3 atau lebih baru** (Laravel 13 memerlukan PHP 8.3+).
-- Composer 2.
-- PostgreSQL 14+ (direkomendasikan) dan ekstensi PHP `pdo_pgsql` aktif.
-- Mosquitto MQTT broker.
-- Laragon/Apache atau PHP built-in server.
-
-## Instalasi lokal di Laragon (Windows)
-
-1. Ekstrak folder project ke `C:\laragon\www\smarthome-webapp`.
-2. Pastikan versi PHP Laragon yang aktif minimal 8.3. Aktifkan ekstensi `pdo_pgsql` dan `pgsql` di `php.ini`, lalu restart Laragon.
-3. Buat database PostgreSQL bernama `smarthome` melalui pgAdmin atau `psql`:
-
-   ```sql
-   CREATE DATABASE smarthome;
-   ```
-
-4. Buka Terminal Laragon di folder project, kemudian jalankan:
-
-   ```bash
-   composer install
-   copy .env.example .env
-   php artisan key:generate
-   ```
-
-5. Sesuaikan `.env`:
-
-   ```env
-   APP_URL=http://smarthome.test
-   DB_CONNECTION=pgsql
-   DB_HOST=127.0.0.1
-   DB_PORT=5432
-   DB_DATABASE=smarthome
-   DB_USERNAME=postgres
-   DB_PASSWORD=password_postgres_kamu
-   MQTT_HOST=127.0.0.1
-   MQTT_PORT=1883
-   MQTT_USERNAME=
-   MQTT_PASSWORD=
-   IOT_DEVICE_TOKEN=ganti-dengan-token-random-panjang
-   ```
-
-6. Jalankan migrasi, seeder, dan link foto profil:
-
-   ```bash
-   php artisan migrate --seed
-   php artisan storage:link
-   php artisan optimize:clear
-   ```
-
-7. Jalankan aplikasi:
-
-   ```bash
-   php artisan serve
-   ```
-
-   Buka `http://127.0.0.1:8000`. Alternatif: buat virtual host Laragon dengan document root ke folder `public` project (bukan root project).
-
-### Akun demo
-
-- Email: `demo@smarthome.test`
-- Password: `password`
-
-Ganti password dan hapus data demo sebelum deployment atau pemakaian sungguhan.
-
-## Menjalankan Mosquitto
-
-Untuk tes lokal saja, file `mosquitto/mosquitto.conf` membuka listener `1883` tanpa autentikasi. Jalankan broker:
+1. Pastikan PHP **8.3+** dan Composer 2 aktif.
+2. Buat database `smarthome` di MySQL (`127.0.0.1:3306`) atau PostgreSQL (`127.0.0.1:5432`).
+3. Jalankan perintah berikut di folder project:
 
 ```bash
-mosquitto -c mosquitto/mosquitto.conf -v
+composer install
+copy .env.example .env
+php artisan key:generate
 ```
 
-Jangan expose konfigurasi anonymous ini ke internet atau jaringan publik. Untuk deployment, aktifkan `allow_anonymous false`, buat file password Mosquitto, gunakan ACL topic, dan aktifkan TLS.
+4. Sesuaikan `.env` (contoh MySQL Laragon):
 
-Di terminal Laragon lain, jalankan listener Laravel:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=smarthome
+DB_USERNAME=root
+DB_PASSWORD=
+IOT_DEVICE_TOKEN=ganti-dengan-token-random-panjang
+IOT_COMMAND_TRANSPORT=hybrid
+```
+
+5. Jalankan migrasi, seeder, storage link, dan server:
 
 ```bash
-php artisan smarthome:mqtt-listen
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Listener ini harus tetap berjalan agar telemetry, device logs, dan acknowledgement tersimpan di PostgreSQL. Pada deployment, jalankan sebagai service/process manager (misalnya Supervisor).
+Buka `http://127.0.0.1:8000`.
 
-## Kontrak MQTT untuk firmware ESP32 tunggal
+### Akun Demo
 
-Prefix topic default: `smarthome/home`.
+- **Email:** `demo@smarthome.test`
+- **Password:** `password`
 
-| Topic | Arah | Isi |
+## Koneksi ESP32 (Arduino IDE — Kontrol Jarak Jauh)
+
+Gunakan sketch siap-upload di [`firmware/esp32_smarthome_remote.ino`](firmware/esp32_smarthome_remote.ino) (hanya butuh ESP32 Board Package + library `ArduinoJson`):
+
+1. Isi `WIFI_SSID` dan `WIFI_PASSWORD` (Wi-Fi 2.4 GHz).
+2. Isi `SERVER_BASE_URL` (IP LAN lokal `http://192.168.x.x:8000` atau URL HTTPS produksi Vercel).
+3. Isi `DEVICE_TOKEN` sesuai `IOT_DEVICE_TOKEN` di `.env` / Environment Variables server.
+4. Upload ke ESP32 dan pantau Serial Monitor `115200 baud`.
+
+### Endpoint API ESP32 (Header wajib: `X-Device-Token`)
+
+| Method | Endpoint | Fungsi |
 |---|---|---|
-| `smarthome/home/telemetry` | ESP32 → Laravel | Semua data sensor dan status perangkat |
-| `smarthome/home/status` | ESP32 → Laravel | Heartbeat / status koneksi dan status aktuator |
-| `smarthome/home/log` | ESP32 → Laravel | Log debug/error dari firmware |
-| `smarthome/home/cmd` | Laravel → ESP32 | Perintah kontrol dan konfigurasi otomasi |
-| `smarthome/home/ack` | ESP32 → Laravel | Konfirmasi `request_id` diterima/ditolak |
+| `POST` | `/api/v1/device/telemetry` | Kirim data sensor & langsung menerima `pending_commands` |
+| `GET` | `/api/v1/device/commands` | Tarik antrean perintah jarak jauh |
+| `POST` | `/api/v1/device/ack` | Konfirmasi perintah diterima/ditolak oleh ESP32 |
+| `POST` | `/api/v1/device/log` | Kirim log debug/error ke Debug Center |
+| `GET` | `/api/v1/device/config` | Sinkronisasi aturan otomasi saat ESP32 boot |
 
-### Contoh telemetry
+*(Jika ingin memakai MQTT broker lokal, jalankan `mosquitto -c mosquitto/mosquitto.conf -v` dan `php artisan smarthome:mqtt-listen`, serta lihat referensi di `firmware/mqtt_contract_example.ino`.)*
 
-```json
-{
-  "device_id": "esp32-main",
-  "timestamp": "2026-11-27T14:00:00+07:00",
-  "temperature_c": 28.4,
-  "air_humidity_percent": 68.0,
-  "soil_raw": 1850,
-  "soil_percent": 46.0,
-  "light_raw": 760,
-  "light_percent": 61.0,
-  "distance_cm": 48.2,
-  "door_open": false,
-  "motion_detected": true,
-  "pump_on": false,
-  "watering_mode": "AUTO",
-  "wifi_rssi": -54,
-  "errors": []
-}
-```
+## Deployment ke Vercel
 
-### Contoh command dari web
+Project ini menyertakan [`Dockerfile.vercel`](Dockerfile.vercel) dan [`docker/entrypoint.sh`](docker/entrypoint.sh) untuk deployment container Laravel 13 langsung di Vercel. Atur environment variables (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `IOT_DEVICE_TOKEN`, `IOT_COMMAND_TRANSPORT=http`, serta konfigurasi `DB_CONNECTION`/`DB_URL` jika memakai database cloud persisten) lalu deploy dari branch `main`.
 
-```json
-{
-  "device_id": "esp32-main",
-  "request_id": "UUID",
-  "device": "pump",
-  "action": "on",
-  "issued_at": "2026-11-27T14:00:00+07:00",
-  "source": "web"
-}
-```
-
-Firmware perlu subscribe `smarthome/home/cmd`, memvalidasi pasangan `device` + `action`, menjalankan aksi hardware, lalu publish acknowledgement:
-
-```json
-{
-  "device_id": "esp32-main",
-  "request_id": "UUID-dari-command",
-  "accepted": true,
-  "message": "Pump command applied"
-}
-```
-
-ACK dikirim ke `smarthome/home/ack`. Jika ditolak, set `accepted: false` dan jelaskan alasan pada `message`. Jangan menyatakan perintah berhasil hanya dari sisi browser; UI/riwayat perlu menunggu ACK dan telemetry baru.
-
-### Contoh log debugging
-
-```json
-{
-  "device_id": "esp32-main",
-  "level": "error",
-  "module": "soil_sensor",
-  "code": "SOIL_SENSOR_INVALID",
-  "message": "Soil sensor reading out of range",
-  "context": {"raw": 4095},
-  "timestamp": "2026-11-27T14:00:00+07:00"
-}
-```
-
-Gunakan level `debug`, `info`, `warning`, `error`, atau `critical`. Halaman Debug akan membuat saran pemeriksaan dari `code` yang diterima. Saran tersebut bersifat diagnostik, bukan pembetulan otomatis source code.
-
-## HTTP fallback untuk telemetri
-
-Jika modul MQTT firmware belum selesai, ESP32 dapat mengirim data ke:
-
-- `POST /api/v1/device/telemetry`
-- `POST /api/v1/device/log`
-
-Header wajib:
-
-```http
-X-Device-Token: nilai-IOT_DEVICE_TOKEN-di-env
-Content-Type: application/json
-```
-
-MQTT tetap direkomendasikan untuk kontrol dua arah dan streaming status.
-
-## Contoh uji broker dengan mosquitto_pub
-
-Setelah `php artisan smarthome:mqtt-listen` berjalan, kirim telemetry contoh:
+## Pengujian
 
 ```bash
-mosquitto_pub -h 127.0.0.1 -p 1883 -t smarthome/home/telemetry -m '{"device_id":"esp32-main","temperature_c":29.1,"air_humidity_percent":65,"soil_raw":1900,"soil_percent":43,"light_raw":800,"light_percent":60,"door_open":false,"motion_detected":false,"pump_on":false,"watering_mode":"AUTO","wifi_rssi":-55}'
+vendor/bin/phpunit
 ```
-
-Lalu buka Dashboard. Nilai sensor terbaru akan muncul jika listener dan koneksi database aktif.
-
-## Struktur direktori penting
-
-```text
-app/
-  Console/Commands/ListenSmartHomeMqtt.php
-  Http/Controllers/                 # dashboard, kontrol, profil, debug, API ingestion
-  Http/Middleware/VerifyDeviceToken.php
-  Models/                           # User, SensorReading, DeviceCommand, DeviceLog, AutomationRule
-  Services/                         # MQTT, telemetry ingestion, diagnostics
-bootstrap/app.php
-config/                             # database, auth, mqtt service settings, etc.
-database/migrations/
-database/seeders/DatabaseSeeder.php
-firmware/mqtt_contract_example.ino
-mosquitto/mosquitto.conf
-public/assets/app.css
-public/assets/app.js
-resources/views/
-routes/web.php
-routes/api.php
-```
-
-## Batas integrasi hardware yang perlu diketahui
-
-File firmware indoor/outdoor yang tersedia sebelumnya masih dua sketch terpisah dan masih memakai HTTP status. Aplikasi ini disiapkan untuk **satu ESP32 terpadu** melalui kontrak MQTT di atas, tetapi firmware gabungan satu ESP32 harus diubah agar:
-
-1. hanya ada satu `setup()` dan satu `loop()`;
-2. satu koneksi Wi-Fi dan satu MQTT client;
-3. semua pembacaan sensor masuk ke payload telemetry;
-4. ESP32 subscribe topic command;
-5. perintah pintu/pompa/mode di-ACK setelah validasi firmware;
-6. log kesalahan dikirim ke topic log;
-7. pin GPIO/expander MCP23017 disesuaikan dengan rangkaian akhir.
-
-Aplikasi web ini belum mengubah file `.ckt` atau membuat firmware satu ESP32 final. Integrasi hardware perlu diuji di Cirkit dan perangkat nyata. Jangan mengaktifkan pompa tanpa suplai, relay, dan proteksi yang sesuai.
-
-## Pemeriksaan sebelum penggunaan nyata
-
-- Ganti token device, kredensial broker, password akun demo, dan konfigurasi broker.
-- Gunakan MQTT auth + ACL + TLS.
-- Pastikan aktuator default OFF saat boot / komunikasi terputus.
-- Pintu wajib punya proteksi mekanik/manual override.
-- Pompa harus punya sensor-validity check dan timeout di firmware (bukan hanya dari Laravel).
-- Uji command replay/timeout dan acknowledgement.
-- Jangan jadikan dashboard sebagai satu-satunya safety controller.

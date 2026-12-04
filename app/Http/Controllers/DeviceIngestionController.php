@@ -105,7 +105,7 @@ class DeviceIngestionController extends Controller
 
     public function config(): JsonResponse
     {
-        $rules = AutomationRule::orderBy('id')->get()->mapWithKeys(fn ($rule) => [
+        $rules = AutomationRule::orderBy('updated_at')->orderBy('id')->get()->mapWithKeys(fn ($rule) => [
             $rule->rule_key => [
                 'enabled' => (bool) $rule->enabled,
                 'config' => $rule->config ?? [],

@@ -11,6 +11,7 @@ class AutomationController extends Controller
 {
     public function index(Request $request): View
     {
+        AutomationRule::ensureDefaultsForUser($request->user());
         $rules = $request->user()->automationRules()->orderBy('id')->get();
 
         return view('pages.automation', compact('rules'));

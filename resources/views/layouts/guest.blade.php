@@ -1,21 +1,24 @@
 <!doctype html>
 <html lang="id">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="apple-mobile-web-app-capable" content="yes">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=3">
 </head>
 <body class="auth-body">
     <div class="auth-layout">
-        @if($errors->any())<div class="auth-errors">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
         @yield('content')
     </div>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-    <script src="{{ asset('assets/motion.js') }}?v=2" defer></script>
-    <script src="{{ asset('assets/app.js') }}?v=2" defer></script>
+    <script src="{{ asset('assets/motion.js') }}?v=3" defer></script>
+    <script src="{{ asset('assets/app.js') }}?v=3" defer></script>
 </body>
 </html>

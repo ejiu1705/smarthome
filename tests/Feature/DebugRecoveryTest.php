@@ -251,6 +251,46 @@ class DebugRecoveryTest extends TestCase
             ->assertJsonPath('rules.auto_watering.config.soil_threshold', 40);
     }
 
+    public function test_new_user_registration_seeds_default_automation_rules_and_pagination_renders_cleanly(): void
+    {
+        $this->post('/register', [
+            'name' => 'Pengguna Baru',
+            'email' => 'baru@smarthome.test',
+            'phone' => '08123456789',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ])->assertRedirect(route('dashboard'));
+
+        $user = User::where('email', 'baru@smarthome.test')->firstOrFail();
+        $this->assertSame(3, $user->automationRules()->count());
+
+        $this->actingAs($user)
+            ->get('/automation')
+            ->assertOk()
+            ->assertSee('Penyiraman otomatis')
+            ->assertSee('Tutup pintu otomatis')
+            ->assertSee('Pengaman pompa');
+
+        // Create 22 logs to trigger custom pagination (20 per page)
+        for ($i = 1; $i <= 22; $i++) {
+            DeviceLog::create([
+                'device_key' => 'esp32-main',
+                'level' => 'info',
+                'module' => 'system',
+                'code' => 'PING_'.$i,
+                'message' => 'Heartbeat '.$i,
+                'occurred_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get('/debug')
+            ->assertOk()
+            ->assertSee('sh-pagination')
+            ->assertSee('Halaman 1 dari 2');
+    }
+
     public function test_http_fallback_device_log_endpoint_stores_diagnostic_suggestion(): void
     {
         config(['services.device.token' => 'test-secret-token']);

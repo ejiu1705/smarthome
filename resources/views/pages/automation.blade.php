@@ -5,7 +5,7 @@
   <div>
     <div class="eyebrow">SMART ROUTINES</div>
     <h1>Otomasi rumah.</h1>
-    <p>Aturan berjalan di ESP32. Perubahan langsung disimpan dan disinkronkan via MQTT dengan pelacakan ACK.</p>
+    <p>Aturan berjalan di ESP32. Perubahan langsung disimpan dan disinkronkan via Hybrid MQTT/HTTP dengan pelacakan ACK.</p>
   </div>
   <span class="status-pill status-soft"><i></i>RULE ENGINE</span>
 </div>
@@ -16,7 +16,7 @@
     <h2>Biarkan rumah<br>mengurus rutinitas.</h2>
     <p>Atur ambang kelembapan penyiraman, timer kunci pintu otomatis, dan batas durasi aman pompa dari satu tempat.</p>
   </div>
-  <div class="automation-orbit">◈</div>
+  <div class="automation-orbit"><x-icon name="sliders" class="orbit-svg" /></div>
 </div>
 
 <div class="section-title-row">
@@ -27,12 +27,18 @@
   @forelse($rules as $rule)
     <article class="rule-card">
       <div class="rule-icon">
-        @if($rule->rule_key==='auto_watering')♧@elseif($rule->rule_key==='door_auto_close')⌂@else盾@endif
+        @if($rule->rule_key==='auto_watering')
+          <x-icon name="sprout" />
+        @elseif($rule->rule_key==='door_auto_close')
+          <x-icon name="door" />
+        @else
+          <x-icon name="shield" />
+        @endif
       </div>
       <div class="rule-content">
         <div class="rule-title-row">
           <h3>{{ $rule->name }}</h3>
-          <span class="rule-state {{ $rule->enabled?'enabled':'disabled' }}">{{ $rule->enabled?'Aktif':'Nonaktif' }}</span>
+          <span class="rule-state {{ $rule->enabled ? 'enabled' : 'disabled' }}">{{ $rule->enabled ? 'Aktif' : 'Nonaktif' }}</span>
         </div>
         <p>{{ $rule->description }}</p>
 
@@ -72,12 +78,16 @@
       </div>
     </article>
   @empty
-    <div class="empty-state">Belum ada aturan otomasi. Jalankan database seeder untuk membuat aturan awal.</div>
+    <div class="empty-state">
+      <div class="empty-icon"><x-icon name="sliders" /></div>
+      <h3>Belum ada aturan otomasi</h3>
+      <p>Muat ulang halaman untuk menginisialisasi aturan default secara otomatis.</p>
+    </div>
   @endforelse
 </div>
 
 <div class="safety-note">
-  <span>!</span>
+  <span><x-icon name="shield" /></span>
   <div>
     <b>Aturan keselamatan tidak boleh dimatikan tanpa pertimbangan</b>
     <p>Untuk sistem nyata, firmware wajib memegang kendali safety timeout pompa dan validasi sensor, sekalipun dashboard atau broker sedang offline.</p>

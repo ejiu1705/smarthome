@@ -5,23 +5,23 @@
   <div>
     <div class="eyebrow">DEVICE DIAGNOSTICS &amp; RECOVERY</div>
     <h1>Debug &amp; Pemulihan.</h1>
-    <p>Pantau error ESP32, kirim perintah pemulihan cepat via MQTT, jalankan simulasi, dan ekspor laporan diagnostik.</p>
+    <p>Pantau error ESP32, kirim perintah pemulihan cepat, jalankan simulasi, dan ekspor laporan diagnostik.</p>
   </div>
   <div class="heading-badges">
     <span class="status-pill {{ $online ? 'status-online' : 'status-offline' }}">
       <i></i>{{ $online ? 'ESP32 Online' : 'ESP32 Offline' }}
     </span>
-    <span class="status-pill {{ $brokerStatus['reachable'] ? 'status-online' : 'status-offline' }}">
-      <i></i>{{ $brokerStatus['reachable'] ? 'MQTT '.$brokerStatus['latency_ms'].'ms' : 'MQTT Offline' }}
+    <span class="status-pill {{ $brokerStatus['reachable'] ? 'status-online' : 'status-soft' }}">
+      <i></i>{{ $brokerStatus['reachable'] ? 'MQTT '.$brokerStatus['latency_ms'].'ms' : 'HTTP Remote Mode' }}
     </span>
   </div>
 </div>
 
 <div class="debug-intro">
-  <div class="debug-terminal-icon">&lt;/&gt;</div>
+  <div class="debug-terminal-icon"><x-icon name="code" /></div>
   <div style="flex:1">
     <b>Diagnostic &amp; Recovery Center · Kesehatan {{ $health['score'] }}% ({{ $health['label'] }})</b>
-    <p>Broker: <code>{{ $brokerStatus['host'] }}:{{ $brokerStatus['port'] }}</code> ({{ $brokerStatus['reachable'] ? 'Terhubung' : 'Tidak terjangkau — jalankan Mosquitto' }}) · Wi-Fi ESP32: {{ $health['wifi_rssi'] !== null ? $health['wifi_rssi'].' dBm ('.$health['wifi_label'].')' : 'Belum tersedia' }}.</p>
+    <p>Transport: <code>{{ strtoupper(config('services.device.transport', 'hybrid')) }}</code> · Broker MQTT: <code>{{ $brokerStatus['host'] }}:{{ $brokerStatus['port'] }}</code> ({{ $brokerStatus['reachable'] ? 'Terhubung' : 'Offline — pakai antrean HTTP' }}) · Wi-Fi ESP32: {{ $health['wifi_rssi'] !== null ? $health['wifi_rssi'].' dBm ('.$health['wifi_label'].')' : 'Belum tersedia' }}.</p>
   </div>
   <a href="{{ route('debug.export') }}" class="button button-soft button-small">Ekspor JSON</a>
 </div>
@@ -37,15 +37,15 @@
   <div class="panel-heading">
     <div>
       <h3>Aksi Pemulihan Cepat ESP32</h3>
-      <p>Kirim perintah perbaikan langsung ke topik <code>{{ $mqttConfig['command_topic'] ?? 'smarthome/home/cmd' }}</code></p>
+      <p>Perintah dikirim via MQTT atau otomatis antre melalui HTTP Remote untuk ESP32.</p>
     </div>
-    <span class="debug-chip">MQTT RECOVERY</span>
+    <span class="debug-chip">QUICK RECOVERY</span>
   </div>
 
   <div class="recovery-grid">
     @foreach($globalActions as $act)
       <form method="POST" action="{{ route('debug.recover') }}"
-        @if($act['confirm']) onsubmit="return confirm('{{ $act['confirm'] }}')" @endif>
+        @if($act['confirm']) data-confirm="{{ $act['confirm'] }}" @endif>
         @csrf
         <input type="hidden" name="action" value="{{ $act['action'] }}">
         @if($act['target'])<input type="hidden" name="target" value="{{ $act['target'] }}">@endif
@@ -75,7 +75,7 @@
 
 <details class="simulator-box">
   <summary>
-    <span>⚡ <b>Simulator Uji Coba ESP32</b> — uji deteksi anomali, auto-heal &amp; grafik langsung tanpa perangkat fisik</span>
+    <span class="sim-summary-line"><x-icon name="zap" /> <b>Simulator Uji Coba ESP32</b> — uji deteksi anomali, auto-heal &amp; grafik langsung tanpa perangkat fisik</span>
   </summary>
   <div class="simulator-grid">
     <form method="POST" action="{{ route('debug.simulate') }}">@csrf<input type="hidden" name="scenario" value="normal_telemetry"><button type="submit" class="recovery-btn recovery-primary"><b>Telemetri Normal (Auto-Heal)</b><small>ESP32 jadi Online, grafik terisi, anomali pulih otomatis selesai</small></button></form>
@@ -89,16 +89,16 @@
 <div class="filter-bar-wrap">
   <form method="GET" action="{{ route('debug') }}" class="filter-bar">
     <div class="search-field">
-      <span>⌕</span>
+      <span class="search-icon"><x-icon name="search" /></span>
       <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari kode, modul, atau pesan error">
     </div>
-    <select name="level">
+    <select name="level" aria-label="Filter level">
       <option value="">Semua level</option>
       @foreach(['error','critical','warning','info','debug'] as $level)
         <option value="{{ $level }}" @selected(request('level')===$level)>{{ ucfirst($level) }}</option>
       @endforeach
     </select>
-    <select name="status">
+    <select name="status" aria-label="Filter status">
       <option value="">Semua status</option>
       <option value="open" @selected(request('status')==='open')>Belum selesai</option>
       <option value="resolved" @selected(request('status')==='resolved')>Sudah selesai</option>
@@ -107,7 +107,7 @@
   </form>
 
   @if($counts['resolved'] > 0)
-    <form method="POST" action="{{ route('debug.logs.clear-resolved') }}" onsubmit="return confirm('Hapus semua log yang sudah ditandai selesai?')">
+    <form method="POST" action="{{ route('debug.logs.clear-resolved') }}" data-confirm="Hapus semua log yang sudah ditandai selesai?">
       @csrf
       @method('DELETE')
       <button type="submit" class="button button-outline-danger button-small">Bersihkan {{ $counts['resolved'] }} selesai</button>
@@ -136,7 +136,7 @@
       <h3>{{ $log->message }}</h3>
 
       <div class="suggestion-box">
-        <span>?</span>
+        <span><x-icon name="info" /></span>
         <div>
           <b>Saran pemeriksaan</b>
           <p>{{ $log->suggestion ?: $diagnostics->suggestion($log->code, $log->message) }}</p>
@@ -189,9 +189,9 @@
     </article>
   @empty
     <div class="empty-state">
-      <div class="empty-icon">✓</div>
+      <div class="empty-icon"><x-icon name="check" /></div>
       <h3>Tidak ada log yang cocok</h3>
-      <p>Ketika ESP32 mengirim log ke topik MQTT <code>{{ $mqttConfig['log_topic'] ?? 'smarthome/home/log' }}</code>, endpoint HTTP fallback, atau melalui Simulator di atas, log akan muncul di sini.</p>
+      <p>Ketika ESP32 mengirim log ke topik MQTT <code>{{ $mqttConfig['log_topic'] ?? 'smarthome/home/log' }}</code>, endpoint HTTP, atau melalui Simulator di atas, log akan tampil di sini.</p>
     </div>
   @endforelse
 </div>
@@ -199,12 +199,12 @@
 <div class="pagination-wrap">{{ $logs->links() }}</div>
 
 <details class="debug-code-help">
-  <summary><b>Panduan koneksi ESP32 (MQTT, Recovery &amp; HTTP Fallback)</b></summary>
-  <pre>MQTT Broker : {{ $mqttConfig['host'] ?? '127.0.0.1' }}:{{ $mqttConfig['port'] ?? 1883 }}
-Topic Log   : {{ $mqttConfig['log_topic'] ?? 'smarthome/home/log' }}
-Topic Cmd   : {{ $mqttConfig['command_topic'] ?? 'smarthome/home/cmd' }}
-Topic ACK   : {{ $mqttConfig['ack_topic'] ?? 'smarthome/home/ack' }}
+  <summary><b>Panduan koneksi ESP32 (MQTT, Recovery &amp; HTTP Remote)</b></summary>
+  <pre>Server API  : {{ url('/api/v1/device') }}
 HTTP Log    : POST {{ url('/api/v1/device/log') }} (Header: X-Device-Token)
+HTTP Cmds   : GET  {{ url('/api/v1/device/commands') }}
+HTTP ACK    : POST {{ url('/api/v1/device/ack') }}
+MQTT Broker : {{ $mqttConfig['host'] ?? '127.0.0.1' }}:{{ $mqttConfig['port'] ?? 1883 }}
 
 Contoh payload log dari ESP32:
 {
@@ -216,7 +216,7 @@ Contoh payload log dari ESP32:
   "context": { "raw": 4095 }
 }
 
-Contoh perintah recovery yang dikirim halaman ini ke {{ $mqttConfig['command_topic'] ?? 'smarthome/home/cmd' }}:
+Contoh perintah recovery yang dikirim halaman ini:
 {
   "device_id": "esp32-main",
   "request_id": "UUID",
