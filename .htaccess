@@ -1,0 +1,1 @@
+# Keep this project root out of the web root; point Apache to /public.

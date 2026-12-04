@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+
+class ProfileController extends Controller
+{
+    public function edit(Request $request): View { return view('pages.profile'); }
+
+    public function update(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => ['required','string','max:100'],
+            'email' => ['required','email','max:150',Rule::unique('users')->ignore($user->id)],
+            'phone' => ['nullable','string','max:30'],
+            'avatar' => ['nullable','image','mimes:jpg,jpeg,png,webp','max:2048'],
+            'current_password' => ['nullable','required_with:new_password','current_password'],
+            'new_password' => ['nullable','required_with:current_password','confirmed',Password::min(8)],
+        ]);
+        $user->fill(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null]);
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar) \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar);
+            $user->avatar = $request->file('avatar')->store('avatars', 'public');
+        }
+        if (!empty($data['new_password'])) $user->password = Hash::make($data['new_password']);
+        $user->save();
+        return back()->with('success', 'Profil berhasil diperbarui.');
+    }
+}
