@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DeviceLog;
+use App\Models\SensorReading;
 use App\Services\AlertNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -74,6 +77,39 @@ class ProfileController extends Controller
         $res = $alerts->sendTest($request->user());
 
         return back()->with($res['ok'] ? 'success' : 'warning', $res['message']);
+    }
+
+    /**
+     * Permanently delete the authenticated user's account and all owned IoT data (Google Play compliance).
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (strtolower((string) $user->email) === 'demo@smarthome.test') {
+            return back()->with('error', 'Akun demo bersama tidak dapat dihapus.');
+        }
+
+        $request->validate([
+            'delete_password' => ['required', 'current_password'],
+        ], [
+            'delete_password.current_password' => 'Password konfirmasi tidak sesuai.',
+        ]);
+
+        $deviceKeys = $user->devices()->pluck('device_key')->all();
+        if (!empty($deviceKeys)) {
+            SensorReading::whereIn('device_key', $deviceKeys)->delete();
+            DeviceLog::whereIn('device_key', $deviceKeys)->delete();
+        }
+        if ($user->avatar) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        Auth::logout();
+        $user->delete();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('success', 'Akun dan seluruh data Anda telah dihapus permanen.');
     }
 
     /**

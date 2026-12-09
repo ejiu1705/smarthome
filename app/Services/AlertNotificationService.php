@@ -75,6 +75,46 @@ class AlertNotificationService
             : ['ok' => false, 'message' => 'Gagal menghubungi API Telegram. Pastikan Chat ID benar dan Anda sudah klik Start pada bot.'];
     }
 
+    /**
+     * Check previously connected devices that went silent for > 5 minutes and notify owners who enabled alert_on_offline.
+     */
+    public function checkOfflineDevices(int $offlineMinutes = 5): int
+    {
+        $botToken = trim((string) config('services.telegram.bot_token', ''));
+        if ($botToken === '') {
+            return 0;
+        }
+
+        $cutoff = now()->subMinutes(max(2, $offlineMinutes));
+        $devices = Device::with('user')
+            ->whereNotNull('last_seen_at')
+            ->where('last_seen_at', '<', $cutoff)
+            ->get();
+
+        $sentCount = 0;
+        foreach ($devices as $device) {
+            $user = $device->user;
+            if (!$user || !$user->alert_on_offline || empty($user->telegram_chat_id)) {
+                continue;
+            }
+            $throttleKey = 'tg_offline:'.$device->device_key;
+            if (!Cache::add($throttleKey, 1, now()->addMinutes(30))) {
+                continue;
+            }
+            $text = sprintf(
+                "SmartHome Perangkat Offline\nPerangkat: %s (%s)\nTerakhir aktif: %s\n\nPeriksa catu daya atau jaringan Wi-Fi 2.4 GHz ESP32 Anda.",
+                $device->name,
+                $device->device_key,
+                $device->last_seen_at->copy()->timezone((string) config('app.display_timezone', 'Asia/Jakarta'))->format('d M Y H:i').' WIB'
+            );
+            if ($this->sendTelegram($botToken, (string) $user->telegram_chat_id, $text)) {
+                $sentCount++;
+            }
+        }
+
+        return $sentCount;
+    }
+
     private function sendTelegram(string $botToken, string $chatId, string $text): bool
     {
         try {

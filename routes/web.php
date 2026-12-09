@@ -14,6 +14,8 @@ use App\Http\Controllers\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : view('welcome'))->name('home');
+Route::get('/privacy', fn () => view('pages.legal', ['doc' => 'privacy', 'title' => 'Kebijakan Privasi', 'updatedAt' => '9 Desember 2026']))->name('legal.privacy');
+Route::get('/terms', fn () => view('pages.legal', ['doc' => 'terms', 'title' => 'Ketentuan Penggunaan', 'updatedAt' => '9 Desember 2026']))->name('legal.terms');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1');
@@ -52,5 +54,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/debug/logs/resolved', [DebugController::class, 'clearResolved'])->name('debug.logs.clear-resolved');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('throttle:3,1')->name('profile.destroy');
     Route::post('/profile/test-telegram', [ProfileController::class, 'testTelegram'])->middleware('throttle:5,1')->name('profile.test-telegram');
 });

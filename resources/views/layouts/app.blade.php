@@ -5,7 +5,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#132238"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="icon" type="image/svg+xml" href="{{ asset('assets/icon.svg') }}?v=9"><link rel="icon" href="{{ asset('favicon.ico') }}?v=9" sizes="any"><link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title', 'Dashboard') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=14">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=15">
     @stack('head')
 </head>
 <body class="app-body" data-sw-url="{{ asset('sw.js') }}">
@@ -21,6 +21,7 @@
         </div>
     </header>
     <main id="main-content" class="app-content">
+        <div id="networkBanner" class="network-banner" role="alert" hidden>Koneksi internet terputus — menunggu jaringan kembali…</div>
         @if(session('success'))<div class="flash flash-success" role="status" aria-live="polite"><span>{{ session('success') }}</span></div>@endif
         @if(session('error'))<div class="flash flash-error" role="alert" aria-live="assertive"><span>{{ session('error') }}</span></div>@endif
         @if(session('warning'))<div class="flash flash-warning" role="status" aria-live="polite"><span>{{ session('warning') }}</span></div>@endif
@@ -42,6 +43,6 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
 @stack('scripts')
-<script src="{{ asset('assets/motion.js') }}?v=14" defer></script>
-<script src="{{ asset('assets/app.js') }}?v=14" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=15" defer></script>
+<script src="{{ asset('assets/app.js') }}?v=15" defer></script>
 </body></html>

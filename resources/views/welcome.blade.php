@@ -162,7 +162,11 @@
 
 <footer class="landing-footer">
     <a class="brand" href="{{ route('home') }}" translate="no"><x-brand-mark /><span>smarthome<span class="brand-dot">.</span></span></a>
-    <span>© {{ date('Y') }} SmartHome</span>
+    <div class="footer-meta">
+        <a href="{{ route('legal.privacy') }}">Privasi</a>
+        <a href="{{ route('legal.terms') }}">Ketentuan</a>
+        <span>© {{ date('Y') }} SmartHome</span>
+    </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js" defer></script>

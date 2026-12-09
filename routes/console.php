@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AlertNotificationService;
 use App\Services\DataPruningService;
 use App\Services\ScheduleEvaluatorService;
 use Illuminate\Support\Facades\Artisan;
@@ -22,5 +23,11 @@ Artisan::command('smarthome:run-schedules', function (ScheduleEvaluatorService $
     $this->info("Evaluated schedules: {$count} triggered.");
 })->purpose('Evaluate and dispatch due SmartHome time-based schedules');
 
+Artisan::command('smarthome:check-offline', function (AlertNotificationService $alerts) {
+    $count = $alerts->checkOfflineDevices();
+    $this->info("Offline watchdog: {$count} alerts sent.");
+})->purpose('Send Telegram alerts for ESP32 devices that went offline');
+
 Schedule::command('smarthome:prune')->dailyAt('03:15');
 Schedule::command('smarthome:run-schedules')->everyMinute();
+Schedule::command('smarthome:check-offline')->everyFiveMinutes();

@@ -109,10 +109,28 @@
 </div>
 
 <div class="logout-row">
-    <b>Keluar dari akun</b>
+    <div>
+        <b>Keluar dari akun</b>
+        <div class="legal-inline-links">
+            <a href="{{ route('legal.privacy') }}">Kebijakan Privasi</a> · <a href="{{ route('legal.terms') }}">Ketentuan Penggunaan</a>
+        </div>
+    </div>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button class="button button-outline-danger button-small" type="submit">Keluar</button>
     </form>
 </div>
+
+@if(strtolower((string) auth()->user()->email) !== 'demo@smarthome.test')
+<details class="danger-zone-box">
+    <summary><b>Hapus akun permanen</b></summary>
+    <p>Menghapus akun akan menghapus seluruh data perangkat ESP32, lampu, jadwal, aturan otomasi, dan riwayat secara permanen.</p>
+    <form method="POST" action="{{ route('profile.destroy') }}" class="danger-delete-form" data-confirm="Yakin hapus akun dan semua data Anda secara permanen? Tindakan ini tidak bisa dibatalkan.">
+        @csrf
+        @method('DELETE')
+        <input type="password" name="delete_password" placeholder="Masukkan password untuk konfirmasi" required autocomplete="current-password">
+        <button type="submit" class="button button-outline-danger button-small">Hapus permanen</button>
+    </form>
+</details>
+@endif
 @endsection

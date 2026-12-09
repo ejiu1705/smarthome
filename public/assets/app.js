@@ -39,6 +39,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Live network offline/online indicator for Android & mobile PWA
+  const networkBanner = document.getElementById('networkBanner');
+  const syncNetworkBanner = () => {
+    if (!networkBanner) return;
+    networkBanner.hidden = navigator.onLine !== false;
+  };
+  window.addEventListener('offline', () => {
+    syncNetworkBanner();
+    showToast('Koneksi internet terputus.', 'warning');
+  });
+  window.addEventListener('online', () => {
+    syncNetworkBanner();
+    showToast('Koneksi internet tersambung kembali.', 'success');
+  });
+  syncNetworkBanner();
+
   // Instant bottom-nav feedback + touchstart prefetch so Android menu switches feel native
   const prefetchedUrls = new Set();
   const prefetchUrl = (href) => {

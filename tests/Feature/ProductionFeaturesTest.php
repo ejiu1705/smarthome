@@ -255,4 +255,41 @@ class ProductionFeaturesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('online', false);
     }
+
+    public function test_legal_pages_health_endpoint_branded_404_and_account_deletion(): void
+    {
+        $this->get('/privacy')->assertOk()->assertSee('Kebijakan Privasi');
+        $this->get('/terms')->assertOk()->assertSee('Ketentuan Penggunaan');
+        $this->get('/halaman-tidak-ada')->assertNotFound()->assertSee('ERROR 404');
+
+        $this->getJson('/api/v1/health')
+            ->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('database', 'connected');
+
+        $user = $this->makeUser('hapus@smarthome.test');
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['delete_password' => 'wrong-pass'])
+            ->assertSessionHasErrors('delete_password');
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['delete_password' => 'password'])
+            ->assertRedirect(route('home'));
+
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    }
+
+    public function test_offline_watchdog_sends_throttled_telegram_alert(): void
+    {
+        config(['services.telegram.bot_token' => 'fake-bot-token']);
+        Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+
+        $user = $this->makeUser('watchdog@smarthome.test');
+        $user->update(['telegram_chat_id' => '987654321', 'alert_on_offline' => true]);
+        $user->primaryDevice()->forceFill(['last_seen_at' => now()->subMinutes(10)])->save();
+
+        $alerts = app(AlertNotificationService::class);
+        $this->assertSame(1, $alerts->checkOfflineDevices(5));
+        $this->assertSame(0, $alerts->checkOfflineDevices(5)); // throttled for 30 min
+    }
 }

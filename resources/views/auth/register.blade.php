@@ -52,7 +52,7 @@
             </label>
             <label class="check-line">
                 <input type="checkbox" name="terms" value="1" required {{ old('terms') ? 'checked' : '' }}>
-                <span>Saya menyetujui ketentuan penggunaan.</span>
+                <span>Saya menyetujui <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener">Ketentuan Penggunaan</a> &amp; <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener">Kebijakan Privasi</a>.</span>
             </label>
             <button class="button button-primary button-full button-large" type="submit">Buat akun</button>
         </form>
