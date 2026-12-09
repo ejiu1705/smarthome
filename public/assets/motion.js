@@ -1,12 +1,101 @@
 /**
- * SmartHome Motion Engine — GSAP 3 + ScrollTrigger + Lenis Smooth Scroll
- * Follows official GreenSock gsap-performance rules:
- * - Compositor-only transform/opacity animations (zero layout thrashing)
- * - gsap.matchMedia() for prefers-reduced-motion & pointer capabilities
- * - Ambient animation pause/resume on document visibilitychange
+ * SmartHome Motion Engine
+ * GSAP 3 + ScrollTrigger + Lenis Smooth Scroll + Vanta.js + Rough Notation + Lottie
+ * Honors prefers-reduced-motion, uses compositor-only transforms, pauses on hidden tab.
  */
 (() => {
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function initVanta() {
+    if (prefersReducedMotion || typeof window.VANTA === 'undefined' || !window.VANTA.NET) return null;
+    const target = document.querySelector('[data-vanta="net"]');
+    if (!target) return null;
+    try {
+      const effect = window.VANTA.NET({
+        el: target,
+        mouseControls: true,
+        touchControls: true,
+        gyroControls: false,
+        minHeight: 200,
+        minWidth: 200,
+        scale: 1.0,
+        scaleMobile: 1.0,
+        color: 0x3fa66f,
+        backgroundColor: 0x122238,
+        points: window.innerWidth < 768 ? 7.0 : 10.0,
+        maxDistance: 21.0,
+        spacing: 18.0,
+        showDots: true,
+      });
+      window.addEventListener('pagehide', () => {
+        try { effect.destroy(); } catch (_) {}
+      });
+      return effect;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function initRoughNotation() {
+    if (prefersReducedMotion || typeof window.RoughNotation === 'undefined') return;
+    const { annotate } = window.RoughNotation;
+    const nodes = document.querySelectorAll('[data-rough]');
+    if (!nodes.length) return;
+
+    const showAnnotation = (el) => {
+      if (el.dataset.roughShown) return;
+      el.dataset.roughShown = '1';
+      const type = el.dataset.rough || 'underline';
+      const color = el.dataset.roughColor || '#74cf9b';
+      const ann = annotate(el, {
+        type,
+        color,
+        strokeWidth: type === 'highlight' ? 1 : 2.5,
+        padding: type === 'box' ? [2, 6] : 2,
+        animationDuration: 750,
+        multiline: true,
+      });
+      ann.show();
+    };
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setTimeout(() => showAnnotation(entry.target), 350);
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.4 });
+      nodes.forEach((n) => io.observe(n));
+    } else {
+      nodes.forEach((n) => showAnnotation(n));
+    }
+  }
+
+  function initLottie() {
+    if (typeof window.lottie === 'undefined') return [];
+    const instances = [];
+    document.querySelectorAll('[data-lottie-src]').forEach((container) => {
+      const src = container.dataset.lottieSrc;
+      if (!src) return;
+      const loop = container.dataset.lottieLoop !== 'false';
+      try {
+        const anim = window.lottie.loadAnimation({
+          container,
+          renderer: 'svg',
+          loop: prefersReducedMotion ? false : loop,
+          autoplay: !prefersReducedMotion,
+          path: src,
+        });
+        if (prefersReducedMotion) {
+          anim.addEventListener('DOMLoaded', () => anim.goToAndStop(anim.totalFrames - 1, true));
+        }
+        instances.push(anim);
+      } catch (_) {}
+    });
+    return instances;
+  }
 
   function initMotion() {
     const hasGsap = typeof window.gsap !== 'undefined';
@@ -16,6 +105,11 @@
     if (hasGsap && hasScrollTrigger) {
       window.gsap.registerPlugin(window.ScrollTrigger);
     }
+
+    // Initialize Vanta.js, Rough Notation, and Lottie
+    initVanta();
+    initRoughNotation();
+    const lottieInstances = initLottie();
 
     // 1. Lenis Smooth Scroll synced with GSAP ticker
     let lenis = null;
@@ -202,7 +296,7 @@
         gsap.from('.auth-card', { y: 16, opacity: 0, duration: 0.52, ease: 'power3.out', delay: 0.06 });
       }
 
-      // 7. Authenticated App Shell Choreography (restrained, fast, GPU-composited)
+      // 7. Authenticated App Shell Choreography
       if (document.body.classList.contains('app-body')) {
         gsap.from('.page-heading', { y: 10, opacity: 0, duration: 0.36, ease: 'power2.out' });
 
@@ -211,7 +305,7 @@
           gsap.from(heroBlocks, { y: 14, opacity: 0, stagger: 0.05, duration: 0.42, ease: 'power2.out', clearProps: 'transform' });
         }
 
-        const cardGroups = ['.sensor-card', '.device-summary', '.control-card', '.rule-card', '.debug-stats > div', '.diagnostic-card', '.history-card'];
+        const cardGroups = ['.lamp-card', '.quick-lamp-chip', '.sensor-card', '.device-summary', '.control-card', '.rule-card', '.debug-stats > div', '.diagnostic-card', '.history-card'];
         cardGroups.forEach((selector) => {
           const items = document.querySelectorAll(selector);
           if (!items.length) return;
@@ -225,7 +319,6 @@
           });
         });
 
-        // Smooth tabular count-up for numeric metrics
         document.querySelectorAll('.sensor-number > span, .debug-stats b').forEach((el) => {
           const raw = (el.textContent || '').trim();
           const num = parseFloat(raw);
@@ -243,9 +336,9 @@
         });
       }
 
-      // Pause ambient infinite loops when browser tab is hidden (saves mobile CPU/battery)
       const onVisibility = () => {
         ambientTweens.forEach((tw) => (document.hidden ? tw.pause() : tw.resume()));
+        lottieInstances.forEach((anim) => (document.hidden ? anim.pause() : anim.play()));
       };
       document.addEventListener('visibilitychange', onVisibility);
       return () => document.removeEventListener('visibilitychange', onVisibility);

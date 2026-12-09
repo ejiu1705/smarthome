@@ -13,15 +13,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=7">
 </head>
 <body class="auth-body">
     <div class="auth-layout">
         @yield('content')
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-    <script src="{{ asset('assets/motion.js') }}?v=6" defer></script>
-    <script src="{{ asset('assets/app.js') }}?v=6" defer></script>
+    <script src="{{ asset('assets/motion.js') }}?v=7" defer></script>
+    <script src="{{ asset('assets/app.js') }}?v=7" defer></script>
 </body>
 </html>

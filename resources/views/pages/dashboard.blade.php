@@ -10,7 +10,8 @@
 
 <section class="overview-card">
   <div class="overview-top">
-    <div>
+    <div class="overview-title-row">
+      <span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span>
       <div class="overview-title">ESP32 SmartHome</div>
     </div>
     <span id="connectionBadge" class="status-pill {{ $online ? 'status-online':'status-offline' }}">
@@ -188,7 +189,7 @@
       </div>
     @empty
       <div class="empty-inline">
-        <span><x-icon name="check" /></span>
+        <span class="lottie-slot lottie-md" data-lottie-src="{{ asset('assets/lottie/check-ok.json') }}" data-lottie-loop="false" aria-hidden="true"></span>
         <div><b>Semua normal</b><p>Tidak ada error aktif.</p></div>
       </div>
     @endforelse

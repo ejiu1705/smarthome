@@ -18,7 +18,17 @@ class LandingPageTest extends TestCase
             ->assertSee('gsap.min.js')
             ->assertSee('ScrollTrigger.min.js')
             ->assertSee('lenis.min.js')
+            ->assertSee('three.min.js')
+            ->assertSee('vanta.net.min.js')
+            ->assertSee('rough-notation.iife.js')
+            ->assertSee('lottie_svg.min.js')
+            ->assertSee('data-vanta="net"', false)
+            ->assertSee('data-rough="underline"', false)
+            ->assertSee('assets/lottie/iot-pulse.json')
             ->assertSee('assets/motion.js');
+
+        $this->assertFileExists(public_path('assets/lottie/iot-pulse.json'));
+        $this->assertFileExists(public_path('assets/lottie/check-ok.json'));
 
         $csp = (string) $response->headers->get('Content-Security-Policy');
         $this->assertStringContainsString("script-src 'self' https://cdn.jsdelivr.net", $csp);
@@ -30,6 +40,9 @@ class LandingPageTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('Masuk ke akun')
+            ->assertSee('vanta.net.min.js')
+            ->assertSee('rough-notation.iife.js')
+            ->assertSee('data-vanta="net"', false)
             ->assertSee('gsap.min.js')
             ->assertSee('lenis.min.js');
     }

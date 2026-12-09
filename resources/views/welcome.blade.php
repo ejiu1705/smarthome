@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>SmartHome · Rumah dalam kendali</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=7">
 </head>
 <body class="landing-body">
 <a class="skip-link" href="#main-content">Loncat ke konten utama</a>
@@ -28,9 +28,9 @@
 </header>
 
 <main id="main-content">
-<section class="hero-section">
+<section class="hero-section vanta-surface" data-vanta="net">
     <div class="hero-copy">
-        <h1>Rumah nyaman.<br><span>Kendali di tangan.</span></h1>
+        <h1>Rumah nyaman.<br><span data-rough="underline" data-rough-color="#74cf9b">Kendali di tangan.</span></h1>
         <p class="hero-lead">Pantau sensor, kontrol pintu, pompa, dan otomasi ESP32 dari satu aplikasi mobile-first.</p>
         <div class="hero-actions">
             <a class="button button-primary button-large" href="{{ route('register') }}">Mulai gratis</a>
@@ -44,7 +44,7 @@
             <div class="phone-screen">
                 <div class="mock-top"><span>09:41</span><span>5G</span></div>
                 <div class="mock-name">SmartHome</div>
-                <div class="mock-status"><span class="pulse-dot"></span> Online</div>
+                <div class="mock-status"><span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span> Online</div>
                 <div class="mock-weather">
                     <div>
                         <small>Suhu</small>
@@ -100,7 +100,7 @@
 
 <section class="feature-section" id="fitur">
     <div class="section-heading">
-        <h2>Semua kendali rumah<br>dalam satu layar.</h2>
+        <h2>Semua kendali rumah<br>dalam <span data-rough="highlight" data-rough-color="rgba(180,235,201,0.55)">satu layar</span>.</h2>
     </div>
     <div class="feature-grid">
         <article class="feature-card">
@@ -138,7 +138,7 @@
 
 <section class="how-section" id="cara-kerja">
     <div class="how-copy">
-        <h2>Siap dipakai dalam<br>tiga langkah.</h2>
+        <h2>Siap dipakai dalam<br><span data-rough="underline" data-rough-color="#2c8f5c">tiga langkah</span>.</h2>
         <a class="button button-dark" href="{{ route('register') }}">Buat akun</a>
     </div>
     <div class="how-steps">
@@ -163,9 +163,13 @@
     <span>© {{ date('Y') }} SmartHome</span>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_svg.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=6" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=7" defer></script>
 </body>
 </html>

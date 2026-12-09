@@ -1765,3 +1765,25 @@ code {
   .lamp-grid { grid-template-columns: 1fr; }
   .add-lamp-form { grid-template-columns: 1fr; }
 }
+
+/* ==================== VANTA.JS, ROUGH NOTATION & LOTTIE ==================== */
+.vanta-surface { position: relative; overflow: hidden; }
+.vanta-surface > canvas.vanta-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.vanta-surface > *:not(canvas) { position: relative; z-index: 2; }
+.lottie-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.lottie-sm { width: 22px; height: 22px; }
+.lottie-md { width: 38px; height: 38px; }
+.mock-status .lottie-sm { width: 16px; height: 16px; }
+.empty-inline > .lottie-slot { background: transparent; width: 38px; height: 38px; }
+.overview-title-row { display: flex; align-items: center; gap: 10px; }
