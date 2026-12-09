@@ -17,7 +17,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
@@ -29,6 +29,8 @@ body {
   line-height: 1.5;
   color: var(--ink);
   background: var(--bg);
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -634,8 +636,8 @@ code {
 .app-body { background: var(--bg); min-height: 100vh; }
 .app-frame { max-width: 1320px; margin: 0 auto; min-height: 100vh; padding-bottom: 104px; }
 .topbar {
-  height: 70px;
-  padding: 0 32px;
+  min-height: 70px;
+  padding: env(safe-area-inset-top) 32px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1626,4 +1628,140 @@ code {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* ==================== MANUAL LAMPS & ANDROID INSTALL ==================== */
+.lamp-master-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lamp-master-actions form { margin: 0; }
+.lamp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.lamp-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.lamp-card.lamp-on {
+  border-color: #ecd17f;
+  background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+  box-shadow: 0 10px 26px rgba(212, 165, 38, 0.12);
+}
+.lamp-card-top { display: flex; align-items: center; gap: 11px; }
+.lamp-bulb {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #f1f4f1;
+  color: #6b7a72;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.lamp-bulb.is-lit {
+  background: #fff2c2;
+  color: #b57e09;
+  box-shadow: 0 0 0 4px rgba(242, 198, 73, 0.22);
+}
+.lamp-title { flex: 1; min-width: 0; }
+.lamp-title b { font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lamp-title span { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+.lamp-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 4px 9px;
+  border-radius: 20px;
+}
+.lamp-pill.on { background: #fff0bd; color: #946304; }
+.lamp-pill.off { background: #eef2ef; color: #6c7a72; }
+.lamp-card-actions { display: flex; gap: 8px; align-items: center; }
+.lamp-card-actions form { margin: 0; }
+
+.add-lamp-box {
+  margin-top: 12px;
+  background: #ffffff;
+  border: 1px dashed #c8dcd0;
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.add-lamp-box summary { cursor: pointer; list-style: none; font-size: 13px; color: var(--green-dark); }
+.add-lamp-form {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-top: 12px;
+}
+.add-lamp-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: #43544a; }
+.add-lamp-form input, .add-lamp-form select {
+  height: 38px;
+  border: 1px solid #d7e1d8;
+  border-radius: 9px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.quick-lamp-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.quick-lamp-strip form { margin: 0; }
+.quick-lamp-chip {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.quick-lamp-chip:hover { transform: translateY(-1px); border-color: #cddfd3; }
+.quick-lamp-chip.is-on { background: #fffdf3; border-color: #ecd17f; }
+.quick-lamp-chip b { flex: 1; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-lamp-chip small { font-size: 11px; font-weight: 800; color: var(--muted); }
+.quick-lamp-chip.is-on small { color: #9c6a05; }
+.lamp-dot { width: 8px; height: 8px; border-radius: 50%; background: #c5cec8; flex-shrink: 0; }
+.quick-lamp-chip.is-on .lamp-dot { background: #e8a71a; box-shadow: 0 0 0 3px rgba(232, 167, 26, 0.22); }
+
+.install-banner {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #edf7f1;
+  border: 1px solid #c5e3d0;
+  border-radius: 14px;
+  padding: 12px 15px;
+  color: #185838;
+}
+.install-banner > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #d3eddc;
+  color: #1f6b43;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.install-banner > div { flex: 1; font-size: 13px; }
+
+@media (max-width: 960px) {
+  .quick-lamp-strip { grid-template-columns: repeat(2, 1fr); }
+  .add-lamp-form { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .lamp-grid { grid-template-columns: 1fr; }
+  .add-lamp-form { grid-template-columns: 1fr; }
 }

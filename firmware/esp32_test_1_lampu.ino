@@ -103,27 +103,30 @@ void handleCommand(JsonObject cmd) {
 
   Serial.printf("[CMD] device=%s action=%s\n", device, action);
 
-  if (strcmp(device, "led") == 0) {
-    if (strcmp(action, "on") == 0) {
-      ledState = true;
-      digitalWrite(PIN_LED, HIGH);
-      sendAck(reqId, true, "Lampu LED dinyalakan");
-      sendHeartbeat();
-      return;
-    }
-    if (strcmp(action, "off") == 0) {
-      ledState = false;
-      digitalWrite(PIN_LED, LOW);
-      sendAck(reqId, true, "Lampu LED dimatikan");
-      sendHeartbeat();
-      return;
-    }
-    if (strcmp(action, "toggle") == 0) {
-      ledState = !ledState;
-      digitalWrite(PIN_LED, ledState ? HIGH : LOW);
-      sendAck(reqId, true, ledState ? "Lampu LED dinyalakan" : "Lampu LED dimatikan");
-      sendHeartbeat();
-      return;
+  if (strcmp(device, "led") == 0 || strcmp(device, "lamp") == 0) {
+    int pin = cmd["pin"].is<int>() ? cmd["pin"].as<int>() : PIN_LED;
+    if (pin == PIN_LED || strcmp(action, "all_on") == 0 || strcmp(action, "all_off") == 0) {
+      if (strcmp(action, "on") == 0 || strcmp(action, "all_on") == 0) {
+        ledState = true;
+        digitalWrite(PIN_LED, HIGH);
+        sendAck(reqId, true, "Lampu LED dinyalakan");
+        sendHeartbeat();
+        return;
+      }
+      if (strcmp(action, "off") == 0 || strcmp(action, "all_off") == 0) {
+        ledState = false;
+        digitalWrite(PIN_LED, LOW);
+        sendAck(reqId, true, "Lampu LED dimatikan");
+        sendHeartbeat();
+        return;
+      }
+      if (strcmp(action, "toggle") == 0) {
+        ledState = !ledState;
+        digitalWrite(PIN_LED, ledState ? HIGH : LOW);
+        sendAck(reqId, true, ledState ? "Lampu LED dinyalakan" : "Lampu LED dimatikan");
+        sendHeartbeat();
+        return;
+      }
     }
   }
 

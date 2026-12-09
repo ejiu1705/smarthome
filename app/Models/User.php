@@ -17,4 +17,5 @@ class User extends Authenticatable
 
     public function commands(): HasMany { return $this->hasMany(DeviceCommand::class); }
     public function automationRules(): HasMany { return $this->hasMany(AutomationRule::class); }
+    public function lamps(): HasMany { return $this->hasMany(SmartLamp::class); }
 }

@@ -28,7 +28,7 @@ class ListenSmartHomeMqtt extends Command
                 catch (Throwable $e) { report($e); $this->error('Invalid telemetry: '.$e->getMessage()); }
             }, 1);
             $client->subscribe($cfg['status_topic'], function (string $topic, string $message) use ($ingestion) {
-                try { $data = json_decode($message, true, 512, JSON_THROW_ON_ERROR); if (array_intersect(['temperature_c','air_humidity_percent','soil_raw','light_raw','door_open','pump_on'], array_keys($data))) $ingestion->handle($data, 'mqtt-status'); }
+                try { $data = json_decode($message, true, 512, JSON_THROW_ON_ERROR); if (array_intersect(['temperature_c','air_humidity_percent','soil_raw','light_raw','door_open','pump_on','led_on','lamps'], array_keys($data))) $ingestion->handle($data, 'mqtt-status'); }
                 catch (Throwable $e) { report($e); $this->error('Invalid status: '.$e->getMessage()); }
             }, 1);
             $client->subscribe($cfg['ack_topic'], function (string $topic, string $message) {

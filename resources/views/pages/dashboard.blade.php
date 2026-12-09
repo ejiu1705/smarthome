@@ -27,12 +27,12 @@
       <b id="wifiSignal">{{ $health['wifi_rssi'] !== null ? $health['wifi_rssi'].' dBm' : '—' }}</b>
     </div>
     <div class="overview-metric">
-      <span>Pembaruan</span>
-      <b id="lastSeen">{{ $latest?->recorded_at?->diffForHumans() ?? '—' }}</b>
+      <span>Lampu aktif</span>
+      <b id="lampsSummary">{{ $lampsOnCount }} / {{ $lampsTotal }}</b>
     </div>
     <div class="overview-metric">
-      <span>Perintah hari ini</span>
-      <b>{{ $commandCount }}</b>
+      <span>Pembaruan</span>
+      <b id="lastSeen">{{ $latest?->recorded_at?->diffForHumans() ?? '—' }}</b>
     </div>
     <a class="overview-link" href="{{ route('activity') }}">Riwayat</a>
   </div>
@@ -55,7 +55,34 @@
   </div>
 @endif
 
+<div id="installAppBanner" class="install-banner" style="display:none">
+  <span><x-icon name="zap" /></span>
+  <div>
+    <b>Pasang SmartHome di Android</b>
+  </div>
+  <button id="installAppBtn" type="button" class="button button-primary button-small">Pasang</button>
+</div>
+
 <div class="section-title-row">
+  <h2>Lampu manual</h2>
+  <a class="subtle-link" href="{{ route('devices') }}#lampu">Kelola</a>
+</div>
+
+<div class="quick-lamp-strip">
+  @foreach($lamps as $lamp)
+    <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}">
+      @csrf
+      <input type="hidden" name="state" value="{{ $lamp->is_on ? 'off' : 'on' }}">
+      <button type="submit" class="quick-lamp-chip {{ $lamp->is_on ? 'is-on' : '' }}">
+        <span class="lamp-dot"></span>
+        <b>{{ $lamp->name }}</b>
+        <small>{{ $lamp->is_on ? 'ON' : 'OFF' }}</small>
+      </button>
+    </form>
+  @endforeach
+</div>
+
+<div class="section-title-row section-spaced">
   <h2>Lingkungan</h2>
 </div>
 

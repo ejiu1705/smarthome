@@ -1,10 +1,14 @@
-const CACHE_NAME = 'smarthome-static-v5';
+const CACHE_NAME = 'smarthome-static-v6';
+const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = [
   '/assets/app.css',
   '/assets/app.js',
   '/assets/motion.js',
   '/manifest.webmanifest',
   '/assets/icon.svg',
+  '/assets/icons/icon-192.png',
+  '/assets/icons/icon-512.png',
+  OFFLINE_URL,
 ];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +27,16 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+
+  // Navigation requests: network-first with branded offline fallback for Android PWA/App
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match(OFFLINE_URL))
+    );
+    return;
+  }
+
+  // Static assets: stale-while-revalidate
   if (url.origin === self.location.origin && STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>

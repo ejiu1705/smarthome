@@ -131,6 +131,8 @@ class CommandDispatchService
                 'device' => $payload['device'] ?? explode('.', $cmd->action)[0],
                 'action' => $payload['action'] ?? (explode('.', $cmd->action)[1] ?? $cmd->action),
                 'target' => $payload['target'] ?? null,
+                'pin' => $payload['pin'] ?? null,
+                'pins' => $payload['pins'] ?? null,
                 'value' => $payload['value'] ?? $cmd->value,
                 'rule' => $payload['rule'] ?? null,
                 'enabled' => $payload['enabled'] ?? null,

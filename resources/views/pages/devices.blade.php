@@ -13,7 +13,86 @@
   </div>
 </div>
 
-<div class="control-section" style="margin-top:0">
+{{-- ==================== KONTROL LAMPU MANUAL (TANPA SENSOR) ==================== --}}
+<section id="lampu" class="control-section" style="margin-top:0">
+  <div class="control-section-head">
+    <div class="section-icon icon-yellow"><x-icon name="bulb" /></div>
+    <div style="flex:1">
+      <h2>Lampu manual</h2>
+    </div>
+    <div class="lamp-master-actions">
+      <form method="POST" action="{{ route('devices.lamps.all') }}">
+        @csrf<input type="hidden" name="state" value="on">
+        <button type="submit" class="button button-primary button-small">Nyalakan semua</button>
+      </form>
+      <form method="POST" action="{{ route('devices.lamps.all') }}">
+        @csrf<input type="hidden" name="state" value="off">
+        <button type="submit" class="button button-soft button-small">Matikan semua</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="lamp-grid">
+    @foreach($lamps as $lamp)
+      <article class="lamp-card {{ $lamp->is_on ? 'lamp-on' : '' }}">
+        <div class="lamp-card-top">
+          <span class="lamp-bulb {{ $lamp->is_on ? 'is-lit' : '' }}"><x-icon name="bulb" /></span>
+          <div class="lamp-title">
+            <b>{{ $lamp->name }}</b>
+            <span>{{ $lamp->room }} · GPIO {{ $lamp->gpio_pin }}</span>
+          </div>
+          <span class="lamp-pill {{ $lamp->is_on ? 'on' : 'off' }}">{{ $lamp->is_on ? 'ON' : 'OFF' }}</span>
+        </div>
+
+        <div class="lamp-card-actions">
+          <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}" style="flex:1">
+            @csrf
+            <input type="hidden" name="state" value="{{ $lamp->is_on ? 'off' : 'on' }}">
+            <button type="submit" class="button {{ $lamp->is_on ? 'button-soft' : 'button-primary' }} button-small button-full">
+              {{ $lamp->is_on ? 'Matikan' : 'Nyalakan' }}
+            </button>
+          </form>
+          @if($lamps->count() > 1)
+            <form method="POST" action="{{ route('devices.lamps.destroy', $lamp) }}" data-confirm="Hapus {{ $lamp->name }}?">
+              @csrf
+              @method('DELETE')
+              <button type="submit" class="button button-outline-danger button-small" aria-label="Hapus {{ $lamp->name }}">×</button>
+            </form>
+          @endif
+        </div>
+      </article>
+    @endforeach
+  </div>
+
+  <details class="add-lamp-box">
+    <summary><b>+ Tambah lampu manual</b></summary>
+    <form method="POST" action="{{ route('devices.lamps.store') }}" class="add-lamp-form">
+      @csrf
+      <label>
+        Nama lampu
+        <input type="text" name="name" placeholder="Lampu Dapur" required maxlength="100">
+      </label>
+      <label>
+        Area
+        <select name="room">
+          <option value="Indoor">Indoor</option>
+          <option value="Outdoor">Outdoor</option>
+        </select>
+      </label>
+      <label>
+        Pin GPIO ESP32
+        <select name="gpio_pin">
+          @foreach([2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33] as $pin)
+            <option value="{{ $pin }}">GPIO {{ $pin }}</option>
+          @endforeach
+        </select>
+      </label>
+      <button type="submit" class="button button-dark button-small">Tambah</button>
+    </form>
+  </details>
+</section>
+
+<div class="control-section">
   <div class="control-section-head">
     <div class="section-icon icon-navy"><x-icon name="door" /></div>
     <h2>Pintu utama</h2>
@@ -77,29 +156,17 @@
 
 <div class="control-section">
   <div class="control-section-head">
-    <div class="section-icon icon-yellow"><x-icon name="bulb" /></div>
-    <h2>Lampu &amp; buzzer</h2>
+    <div class="section-icon icon-orange"><x-icon name="bell" /></div>
+    <h2>Alarm buzzer</h2>
   </div>
-  <div class="utility-control-grid">
-    <div class="control-card">
-      <div class="control-device">
-        <div class="control-device-icon icon-yellow"><x-icon name="bulb" /></div>
-        <div><b>Lampu LED</b><span>GPIO 2</span></div>
-      </div>
-      <div class="control-buttons">
-        <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="led"><input type="hidden" name="action" value="on"><button class="button button-primary" type="submit">Nyalakan</button></form>
-        <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="led"><input type="hidden" name="action" value="off"><button class="button button-soft" type="submit">Matikan</button></form>
-      </div>
+  <div class="control-card">
+    <div class="control-device">
+      <div class="control-device-icon icon-orange"><x-icon name="bell" /></div>
+      <div><b>Buzzer</b><span>GPIO 27</span></div>
     </div>
-    <div class="control-card">
-      <div class="control-device">
-        <div class="control-device-icon icon-orange"><x-icon name="bell" /></div>
-        <div><b>Buzzer</b><span>Alarm</span></div>
-      </div>
-      <div class="control-buttons">
-        <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="beep"><button class="button button-dark" type="submit">Beep</button></form>
-        <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="off"><button class="button button-soft" type="submit">Matikan</button></form>
-      </div>
+    <div class="control-buttons">
+      <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="beep"><button class="button button-dark" type="submit">Beep</button></form>
+      <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="off"><button class="button button-soft" type="submit">Matikan</button></form>
     </div>
   </div>
 </div>
@@ -155,6 +222,7 @@
   </div>
   <pre>SERVER_BASE_URL : {{ url('/') }}
 X-Device-Token  : {{ $deviceToken }}
-Firmware        : firmware/esp32_smarthome_remote.ino</pre>
+Firmware penuh  : firmware/esp32_smarthome_remote.ino
+Firmware 1 lampu: firmware/esp32_test_1_lampu.ino</pre>
 </details>
 @endsection

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DeviceCommand;
 use App\Models\DeviceLog;
 use App\Models\SensorReading;
+use App\Models\SmartLamp;
 use App\Services\CommandDispatchService;
 use App\Services\DiagnosticsService;
 use Illuminate\Http\Request;
@@ -14,8 +15,10 @@ class DeviceController extends Controller
 {
     public function index(Request $request, DiagnosticsService $diagnostics): View
     {
+        SmartLamp::ensureDefaultsForUser($request->user());
+        $lamps = $request->user()->lamps()->orderBy('id')->get();
         $latest = SensorReading::latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at?->greaterThan(now()->subSeconds((int) env('DEVICE_ONLINE_TTL', 90)));
+        $online = $latest && $latest->recorded_at?->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
         $openErrors = DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
         $openWarnings = DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count();
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrors, $openWarnings);
@@ -26,6 +29,7 @@ class DeviceController extends Controller
         $deviceToken = (string) config('services.device.token', '');
 
         return view('pages.devices', compact(
+            'lamps',
             'latest',
             'online',
             'health',

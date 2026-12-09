@@ -1,0 +1,16 @@
+{
+  "name": "smarthome-android-wrapper",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor Android wrapper for SmartHome Control (Laravel 13 + ESP32)",
+  "scripts": {
+    "android:add": "npx cap add android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

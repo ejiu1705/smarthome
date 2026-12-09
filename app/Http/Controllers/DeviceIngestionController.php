@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AutomationRule;
 use App\Models\DeviceCommand;
+use App\Models\SmartLamp;
 use App\Services\CommandDispatchService;
 use App\Services\TelemetryIngestionService;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,7 @@ class DeviceIngestionController extends Controller
             'motion_detected' => ['nullable', 'boolean'],
             'pump_on' => ['nullable', 'boolean'],
             'led_on' => ['nullable', 'boolean'],
+            'lamps' => ['nullable', 'array'],
             'buzzer_on' => ['nullable', 'boolean'],
             'watering_mode' => ['nullable', 'in:AUTO,MANUAL,auto,manual'],
             'watering_lockout' => ['nullable', 'boolean'],
@@ -112,10 +114,20 @@ class DeviceIngestionController extends Controller
             ],
         ]);
 
+        $lamps = SmartLamp::orderBy('updated_at')->orderBy('id')->get()->mapWithKeys(fn ($lamp) => [
+            $lamp->lamp_key => [
+                'lamp_key' => $lamp->lamp_key,
+                'name' => $lamp->name,
+                'gpio_pin' => $lamp->gpio_pin,
+                'is_on' => (bool) $lamp->is_on,
+            ],
+        ])->values();
+
         return response()->json([
             'device_id' => 'esp32-main',
             'server_time' => now()->toIso8601String(),
             'rules' => $rules,
+            'lamps' => $lamps,
         ]);
     }
 }

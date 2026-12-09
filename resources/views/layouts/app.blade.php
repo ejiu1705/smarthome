@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#f5f7f4"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#132238"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title', 'Dashboard') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=6">
     @stack('head')
 </head>
 <body class="app-body" data-sw-url="{{ asset('sw.js') }}">
@@ -37,7 +37,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=5" defer></script>
-<script src="{{ asset('assets/app.js') }}?v=5" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=6" defer></script>
+<script src="{{ asset('assets/app.js') }}?v=6" defer></script>
 @stack('scripts')
 </body></html>

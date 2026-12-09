@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DeviceLog;
 use App\Models\SensorReading;
+use App\Models\SmartLamp;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -48,6 +49,12 @@ class TelemetryIngestionService
         if (!empty($data['errors']) && is_array($data['errors'])) {
             foreach ($data['errors'] as $error) {
                 $this->storeLog((array) $error, $deviceKey, $recordedAt);
+            }
+        }
+
+        if (!empty($data['lamps']) && is_array($data['lamps'])) {
+            foreach ($data['lamps'] as $lampKey => $state) {
+                SmartLamp::where('lamp_key', (string) $lampKey)->update(['is_on' => (bool) $state]);
             }
         }
 

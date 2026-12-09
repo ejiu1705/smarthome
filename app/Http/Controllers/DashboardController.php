@@ -5,16 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\DeviceCommand;
 use App\Models\DeviceLog;
 use App\Models\SensorReading;
+use App\Models\SmartLamp;
 use App\Services\DiagnosticsService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(DiagnosticsService $diagnostics): View
+    public function index(Request $request, DiagnosticsService $diagnostics): View
     {
+        SmartLamp::ensureDefaultsForUser($request->user());
+        $lamps = $request->user()->lamps()->orderBy('id')->get();
+        $lampsOnCount = $lamps->where('is_on', true)->count();
+        $lampsTotal = $lamps->count();
+
+        $ttl = (int) config('services.device.online_ttl', 90);
         $latest = SensorReading::latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) env('DEVICE_ONLINE_TTL', 90)));
+        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds($ttl));
         $readings = SensorReading::where('recorded_at', '>=', now()->subHours(12))->orderBy('recorded_at')->get();
         $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
         $recentLogs = DeviceLog::whereNull('resolved_at')->latest('occurred_at')->limit(4)->get();
@@ -23,18 +31,32 @@ class DashboardController extends Controller
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrorCount, $openWarningCount);
         $commandCount = DeviceCommand::where('created_at', '>=', now()->startOfDay())->count();
 
-        return view('pages.dashboard', compact('latest', 'online', 'readings', 'trend', 'recentLogs', 'commandCount', 'health', 'openErrorCount'));
+        return view('pages.dashboard', compact(
+            'latest',
+            'online',
+            'readings',
+            'trend',
+            'recentLogs',
+            'commandCount',
+            'health',
+            'openErrorCount',
+            'lamps',
+            'lampsOnCount',
+            'lampsTotal'
+        ));
     }
 
-    public function data(DiagnosticsService $diagnostics): JsonResponse
+    public function data(Request $request, DiagnosticsService $diagnostics): JsonResponse
     {
+        $ttl = (int) config('services.device.online_ttl', 90);
         $latest = SensorReading::latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) env('DEVICE_ONLINE_TTL', 90)));
+        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds($ttl));
         $readings = SensorReading::where('recorded_at', '>=', now()->subHours(12))->orderBy('recorded_at')->get();
         $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
         $openErrorCount = DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
         $openWarningCount = DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count();
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrorCount, $openWarningCount);
+        $lamps = $request->user()->lamps()->get(['lamp_key', 'is_on']);
 
         return response()->json([
             'online' => (bool) $online,
@@ -42,6 +64,8 @@ class DashboardController extends Controller
             'reading' => $latest,
             'health' => $health,
             'open_error_count' => $openErrorCount,
+            'lamps_on_count' => $lamps->where('is_on', true)->count(),
+            'lamps_total' => $lamps->count(),
             'trend' => $trend,
             'recent_errors' => DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->latest('occurred_at')->limit(3)->get(),
         ]);

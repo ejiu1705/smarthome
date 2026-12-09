@@ -5,6 +5,28 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('load', () => navigator.serviceWorker.register(swUrl).catch(() => {}));
   }
 
+  // Android PWA Install prompt banner
+  let deferredInstallPrompt = null;
+  const installBanner = document.getElementById('installAppBanner');
+  const installBtn = document.getElementById('installAppBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBanner) installBanner.style.display = 'flex';
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      if (installBanner) installBanner.style.display = 'none';
+    });
+  }
+  window.addEventListener('appinstalled', () => {
+    if (installBanner) installBanner.style.display = 'none';
+  });
+
   // Password visibility toggles
   document.querySelectorAll('[data-toggle-password]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -30,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (submitter && !submitter.disabled) {
           submitter.disabled = true;
           submitter.setAttribute('aria-busy', 'true');
-          if (!submitter.classList.contains('recovery-btn') && !submitter.classList.contains('mode-choice')) {
+          if (!submitter.classList.contains('recovery-btn') && !submitter.classList.contains('mode-choice') && !submitter.classList.contains('quick-lamp-chip')) {
             submitter.dataset.originalText = submitter.textContent;
             submitter.textContent = 'Memproses…';
           }
@@ -168,7 +190,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const errTitle = document.getElementById('activeErrorTitle');
         if (errBanner && typeof data.open_error_count === 'number') {
           errBanner.style.display = data.open_error_count > 0 ? '' : 'none';
-          if (errTitle) errTitle.textContent = `${data.open_error_count} error perangkat aktif perlu ditangani`;
+          if (errTitle) errTitle.textContent = `${data.open_error_count} error aktif — buka Debug`;
+        }
+        if (typeof data.lamps_on_count === 'number' && typeof data.lamps_total === 'number') {
+          setText('lampsSummary', `${data.lamps_on_count} / ${data.lamps_total}`);
         }
 
         setText('temperatureValue', r.temperature_c);

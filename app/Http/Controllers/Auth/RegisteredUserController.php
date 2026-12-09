@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\AutomationRule;
+use App\Models\SmartLamp;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,7 @@ class RegisteredUserController extends Controller
         ]);
 
         AutomationRule::ensureDefaultsForUser($user);
+        SmartLamp::ensureDefaultsForUser($user);
 
         Auth::login($user);
         $request->session()->regenerate();

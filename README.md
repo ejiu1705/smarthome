@@ -76,6 +76,22 @@ Gunakan sketch siap-upload di [`firmware/esp32_smarthome_remote.ino`](firmware/e
 
 Project ini menyertakan [`Dockerfile.vercel`](Dockerfile.vercel) dan [`docker/entrypoint.sh`](docker/entrypoint.sh) untuk deployment container Laravel 13 langsung di Vercel. Atur environment variables (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `IOT_DEVICE_TOKEN`, `IOT_COMMAND_TRANSPORT=http`, serta konfigurasi `DB_CONNECTION`/`DB_URL` jika memakai database cloud persisten) lalu deploy dari branch `main`.
 
+## Aplikasi Android (PWA & APK Native via Capacitor)
+
+Aplikasi ini sudah siap dipasang sebagai aplikasi Android dengan 2 cara:
+
+1. **Install Instan di HP Android (PWA Standalone):**
+   - Buka `https://smarthome-fawn.vercel.app` di Chrome Android, lalu ketuk tombol **Pasang** di Beranda (atau menu Chrome → **Tambahkan ke layar utama / Install app**).
+   - Dilengkapi ikon adaptif PNG (`192×192`, `512×512`, `maskable`), halaman offline (`public/offline.html`), dan **App Shortcuts** (tekan lama ikon untuk langsung ke Lampu, Kontrol, atau Debug).
+2. **Build File `.apk` / `.aab` Android Studio (Capacitor):**
+   Konfigurasi sudah tersedia di `package.json` dan `capacitor.config.json`:
+   ```bash
+   npm install
+   npm run android:add
+   npm run android:open
+   ```
+   Lalu di Android Studio pilih **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+
 ## Pengujian
 
 ```bash

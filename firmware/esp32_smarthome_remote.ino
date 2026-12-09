@@ -332,6 +332,60 @@ bool applySystemRecovery(const char* action, const char* target, String& msg) {
   return false;
 }
 
+bool isSafeOutputPin(int pin) {
+  const int safePins[] = {2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33};
+  for (int p : safePins) {
+    if (p == pin) return true;
+  }
+  return false;
+}
+
+bool setManualLamp(const char* action, int pin, JsonArray pinsArr, String& msg) {
+  if (strcmp(action, "all_on") == 0 || strcmp(action, "all_off") == 0) {
+    bool turnOn = (strcmp(action, "all_on") == 0);
+    int applied = 0;
+    if (!pinsArr.isNull()) {
+      for (JsonVariant v : pinsArr) {
+        int p = v.as<int>();
+        if (isSafeOutputPin(p)) {
+          pinMode(p, OUTPUT);
+          digitalWrite(p, turnOn ? HIGH : LOW);
+          if (p == PIN_LED) ledOn = turnOn;
+          applied++;
+        }
+      }
+    }
+    if (applied == 0) {
+      pinMode(PIN_LED, OUTPUT);
+      digitalWrite(PIN_LED, turnOn ? HIGH : LOW);
+      ledOn = turnOn;
+    }
+    msg = turnOn ? "Semua lampu dinyalakan" : "Semua lampu dimatikan";
+    return true;
+  }
+
+  int targetPin = (pin >= 0) ? pin : PIN_LED;
+  if (!isSafeOutputPin(targetPin)) {
+    msg = "Pin GPIO lampu tidak valid";
+    return false;
+  }
+  pinMode(targetPin, OUTPUT);
+  if (strcmp(action, "on") == 0) {
+    digitalWrite(targetPin, HIGH);
+    if (targetPin == PIN_LED) ledOn = true;
+    msg = String("Lampu GPIO ") + targetPin + " dinyalakan";
+    return true;
+  }
+  if (strcmp(action, "off") == 0) {
+    digitalWrite(targetPin, LOW);
+    if (targetPin == PIN_LED) ledOn = false;
+    msg = String("Lampu GPIO ") + targetPin + " dimatikan";
+    return true;
+  }
+  msg = "Aksi lampu tidak valid";
+  return false;
+}
+
 // ==================== EKSEKUSI PERINTAH DARI WEB ====================
 void executeCommandObject(JsonObject cmd) {
   const char* requestId = cmd["request_id"] | "";
@@ -350,6 +404,10 @@ void executeCommandObject(JsonObject cmd) {
     accepted = setPump(action, ackMsg);
   } else if (strcmp(device, "led") == 0) {
     accepted = setLed(action, ackMsg);
+  } else if (strcmp(device, "lamp") == 0) {
+    int pin = cmd["pin"].is<int>() ? cmd["pin"].as<int>() : PIN_LED;
+    JsonArray pinsArr = cmd["pins"].as<JsonArray>();
+    accepted = setManualLamp(action, pin, pinsArr, ackMsg);
   } else if (strcmp(device, "buzzer") == 0) {
     accepted = setBuzzer(action, ackMsg);
   } else if (strcmp(device, "watering_mode") == 0) {
@@ -537,7 +595,17 @@ void syncAutomationConfigOnBoot() {
         rulePumpSafety = rules["pump_safety"]["enabled"] | true;
         pumpMaxRuntimeSeconds = rules["pump_safety"]["config"]["max_runtime_seconds"] | 15;
       }
-      Serial.println("[CONFIG] Aturan otomasi tersinkronisasi dari server.");
+      JsonArray lamps = doc["lamps"].as<JsonArray>();
+      for (JsonObject l : lamps) {
+        int pin = l["gpio_pin"] | -1;
+        bool on = l["is_on"] | false;
+        if (isSafeOutputPin(pin)) {
+          pinMode(pin, OUTPUT);
+          digitalWrite(pin, on ? HIGH : LOW);
+          if (pin == PIN_LED) ledOn = on;
+        }
+      }
+      Serial.println("[CONFIG] Aturan otomasi & status lampu manual tersinkronisasi.");
     }
   }
   http.end();

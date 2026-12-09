@@ -18,5 +18,6 @@ return [
     'device' => [
         'token' => env('IOT_DEVICE_TOKEN'),
         'transport' => env('IOT_COMMAND_TRANSPORT', 'hybrid'), // hybrid | http | mqtt_only
+        'online_ttl' => (int) env('DEVICE_ONLINE_TTL', 90),
     ],
 ];

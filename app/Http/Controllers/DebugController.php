@@ -47,7 +47,7 @@ class DebugController extends Controller
         ];
 
         $latest = SensorReading::latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) env('DEVICE_ONLINE_TTL', 90)));
+        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
         $health = $diagnostics->healthReport($latest, (bool) $online, $counts['error'], $counts['warning']);
         $brokerStatus = $diagnostics->probeMqttBroker();
         $recentRecoveryCommands = DeviceCommand::where('action', 'like', 'system.%')->latest()->limit(5)->get();
@@ -125,7 +125,7 @@ class DebugController extends Controller
     public function export(Request $request, DiagnosticsService $diagnostics): Response
     {
         $latest = SensorReading::latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) env('DEVICE_ONLINE_TTL', 90)));
+        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
         $openErrors = DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
         $openWarnings = DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count();
 

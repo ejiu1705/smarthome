@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\AutomationRule;
 use App\Models\SensorReading;
+use App\Models\SmartLamp;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -22,6 +23,7 @@ class DatabaseSeeder extends Seeder
         );
 
         AutomationRule::ensureDefaultsForUser($user);
+        SmartLamp::ensureDefaultsForUser($user);
 
         if (!SensorReading::exists()) {
             SensorReading::create([
