@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="lamps"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_lamps_short"
+        android:shortcutLongLabel="@string/shortcut_lamps_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="id.smarthome.control"
+            android:targetClass="id.smarthome.control.MainActivity"
+            android:data="https://smarthome-fawn.vercel.app/devices#lampu" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="debug"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_debug_short"
+        android:shortcutLongLabel="@string/shortcut_debug_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="id.smarthome.control"
+            android:targetClass="id.smarthome.control.MainActivity"
+            android:data="https://smarthome-fawn.vercel.app/debug" />
+    </shortcut>
+</shortcuts>

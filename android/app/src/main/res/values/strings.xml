@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SmartHome</string>
+    <string name="title_activity_main">SmartHome</string>
+    <string name="package_name">id.smarthome.control</string>
+    <string name="custom_url_scheme">id.smarthome.control</string>
+    <string name="shortcut_lamps_short">Lampu</string>
+    <string name="shortcut_lamps_long">Kontrol Lampu Manual</string>
+    <string name="shortcut_debug_short">Debug</string>
+    <string name="shortcut_debug_long">Debug &amp; Pemulihan ESP32</string>
+</resources>
