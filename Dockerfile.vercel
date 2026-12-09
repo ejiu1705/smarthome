@@ -45,6 +45,8 @@ COPY --from=vendor /app/vendor ./vendor
 COPY . .
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan route:cache --no-interaction || true \
+    && php artisan view:cache --no-interaction || true \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache \
     && sed -i 's/\r$//' docker/entrypoint.sh \

@@ -13,7 +13,7 @@ fi
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
 
-# When running with ephemeral SQLite (e.g. demo/preview on Vercel without external DB), initialize /tmp db
+# Ephemeral SQLite (demo without external DB): initialize & migrate synchronously
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     DB_FILE="${DB_DATABASE:-/tmp/smarthome.sqlite}"
     if [ ! -f "$DB_FILE" ]; then
@@ -21,16 +21,16 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
         chown www-data:www-data "$DB_FILE"
         chmod 664 "$DB_FILE"
     fi
+    php artisan migrate --seed --force --no-interaction || echo "[WARN] SQLite migrate/seed skipped"
+else
+    # External cloud Postgres/MySQL: NEVER block Apache startup on cross-region migrations!
+    # Run idempotent migration in background only when AUTO_MIGRATE=true.
+    if [ "${AUTO_MIGRATE:-false}" = "true" ]; then
+        (php artisan migrate --isolated --force --no-interaction || true) &
+    fi
 fi
 
 # Link public storage if not present
 php artisan storage:link --no-interaction >/dev/null 2>&1 || true
-
-# Run migrations and idempotent seeder (non-fatal if external DB is temporarily unreachable)
-php artisan migrate --seed --force --no-interaction || echo "[WARN] Migrate/seed skipped or failed; check DB env vars"
-
-# Warm route & view caches (avoid config:cache so runtime env vars remain dynamic)
-php artisan route:cache --no-interaction || true
-php artisan view:cache --no-interaction || true
 
 exec apache2-foreground
