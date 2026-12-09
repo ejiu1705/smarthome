@@ -33,7 +33,7 @@ class DeviceController extends Controller
             $lamps = $user->lamps()->orderBy('id')->get();
         }
         $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at?->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
+        $online = SensorReading::isDeviceOnline($latest);
         $logAgg = DeviceLog::whereIn('device_key', $deviceKeys)
             ->whereNull('resolved_at')
             ->selectRaw("SUM(CASE WHEN level IN ('error','critical','alert','emergency') THEN 1 ELSE 0 END) as err_cnt, SUM(CASE WHEN level = 'warning' THEN 1 ELSE 0 END) as warn_cnt")

@@ -239,4 +239,20 @@ class ProductionFeaturesTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('status');
     }
+
+    public function test_demo_preview_reading_never_marks_esp32_as_online(): void
+    {
+        $user = $this->makeUser('offline@smarthome.test');
+        SensorReading::create([
+            'device_key' => $user->primaryDevice()->device_key,
+            'temperature_c' => 28.4,
+            'payload' => ['demo' => true, 'source' => 'seed-preview'],
+            'recorded_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('dashboard.data'))
+            ->assertOk()
+            ->assertJsonPath('online', false);
+    }
 }

@@ -5,7 +5,7 @@
   <div>
     <h1>Halo, {{ explode(' ', auth()->user()->name)[0] }}.</h1>
   </div>
-  <div class="date-chip"><span class="date-dot"></span>{{ now()->translatedFormat('D, d M Y') }}</div>
+  <div class="date-chip"><span class="date-dot"></span>{{ now()->timezone(config('app.display_timezone', 'Asia/Jakarta'))->translatedFormat('D, d M Y') }}</div>
 </div>
 
 <section class="overview-card">

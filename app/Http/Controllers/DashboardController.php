@@ -36,9 +36,10 @@ class DashboardController extends Controller
             ->where('recorded_at', '>=', now()->subHours(12))
             ->orderBy('recorded_at')
             ->get();
+        $displayTz = (string) config('app.display_timezone', 'Asia/Jakarta');
         $latest = $readings->last() ?: SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds($ttl));
-        $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
+        $online = SensorReading::isDeviceOnline($latest, $ttl);
+        $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->copy()->timezone($displayTz)->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
 
         $recentLogs = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->latest('occurred_at')->limit(4)->get();
         $logAgg = DeviceLog::whereIn('device_key', $deviceKeys)
@@ -74,9 +75,10 @@ class DashboardController extends Controller
             ->where('recorded_at', '>=', now()->subHours(12))
             ->orderBy('recorded_at')
             ->get();
+        $displayTz = (string) config('app.display_timezone', 'Asia/Jakarta');
         $latest = $readings->last() ?: SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
-        $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds($ttl));
-        $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
+        $online = SensorReading::isDeviceOnline($latest, $ttl);
+        $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->copy()->timezone($displayTz)->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
 
         $logAgg = DeviceLog::whereIn('device_key', $deviceKeys)
             ->whereNull('resolved_at')

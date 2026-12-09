@@ -19,7 +19,7 @@ class ScheduleEvaluatorService
      */
     public function evaluateDueSchedules(?string $deviceKey = null, ?Carbon $now = null): int
     {
-        $now = ($now ?? now())->copy()->timezone((string) config('app.timezone', 'Asia/Jakarta'));
+        $now = ($now ?? now())->copy()->timezone((string) config('app.display_timezone', 'Asia/Jakarta'));
         $today = $now->toDateString();
 
         $query = DeviceSchedule::with(['user', 'lamp'])
