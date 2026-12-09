@@ -51,8 +51,142 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Confirmations + double-submit loading feedback on POST/PATCH/DELETE forms
-  document.querySelectorAll('form').forEach((form) => {
+  // Instant floating toast feedback for AJAX controls (zero page reload)
+  let toastTimer = null;
+  const showToast = (message, tone = 'success') => {
+    const el = document.getElementById('liveToast');
+    if (!el || !message) return;
+    el.textContent = message;
+    el.className = `live-toast toast-${tone}`;
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add('is-visible'));
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      el.classList.remove('is-visible');
+      window.setTimeout(() => { el.hidden = true; }, 220);
+    }, 2800);
+  };
+
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+  const applyLampCardState = (lampKey, isOn) => {
+    const card = document.querySelector(`.lamp-card[data-lamp-card="${CSS.escape(lampKey)}"]`);
+    if (card) {
+      card.classList.toggle('lamp-on', isOn);
+      const bulb = card.querySelector('.lamp-bulb');
+      if (bulb) bulb.classList.toggle('is-lit', isOn);
+      const pill = card.querySelector('.lamp-pill');
+      if (pill) {
+        pill.className = `lamp-pill ${isOn ? 'on' : 'off'}`;
+        pill.textContent = isOn ? 'ON' : 'OFF';
+      }
+      const toggleForm = card.querySelector('form[data-async-lamp="card"]');
+      if (toggleForm) {
+        const stateInput = toggleForm.querySelector('input[name="state"]');
+        if (stateInput) stateInput.value = isOn ? 'off' : 'on';
+        const btn = toggleForm.querySelector('button[type="submit"]');
+        if (btn) {
+          btn.className = `button ${isOn ? 'button-soft' : 'button-primary'} button-small button-full`;
+          btn.textContent = isOn ? 'Matikan' : 'Nyalakan';
+        }
+      }
+    }
+    const chip = document.querySelector(`.quick-lamp-chip[data-lamp-key="${CSS.escape(lampKey)}"]`);
+    if (chip) {
+      chip.classList.toggle('is-on', isOn);
+      const label = chip.querySelector('small');
+      if (label) label.textContent = isOn ? 'ON' : 'OFF';
+      const stateInput = chip.closest('form')?.querySelector('input[name="state"]');
+      if (stateInput) stateInput.value = isOn ? 'off' : 'on';
+    }
+  };
+
+  // Instant AJAX handlers for manual lamps & remote device commands (progressive enhancement)
+  document.querySelectorAll('form[data-async-lamp], form[data-async-command]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      const submitter = event.submitter || form.querySelector('button[type="submit"], button:not([type])');
+      if (submitter && submitter.disabled) return;
+      if (submitter) {
+        submitter.disabled = true;
+        submitter.setAttribute('aria-busy', 'true');
+      }
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': csrfToken,
+          },
+          credentials: 'same-origin',
+          body: new FormData(form),
+        });
+
+        if (res.status === 419 || res.status === 401) {
+          window.location.reload();
+          return;
+        }
+        const data = await res.json();
+
+        if (form.dataset.asyncLamp === 'chip' || form.dataset.asyncLamp === 'card') {
+          if (data.lamp) applyLampCardState(data.lamp.lamp_key, Boolean(data.lamp.is_on));
+          if (typeof data.lamps_on_count === 'number' && typeof data.lamps_total === 'number') {
+            const sum = document.getElementById('lampsSummary');
+            if (sum) sum.textContent = `${data.lamps_on_count} / ${data.lamps_total}`;
+          }
+        } else if (form.dataset.asyncLamp === 'all' && typeof data.all_state === 'boolean') {
+          document.querySelectorAll('.lamp-card[data-lamp-card]').forEach((el) => {
+            applyLampCardState(el.dataset.lampCard, data.all_state);
+          });
+        } else if (form.hasAttribute('data-async-command') && data.ok) {
+          if (data.device === 'watering_mode') {
+            document.querySelectorAll('.mode-choice').forEach((btn) => {
+              const btnAction = btn.closest('form')?.querySelector('input[name="action"]')?.value;
+              const active = btnAction === data.action;
+              btn.classList.toggle('selected', active);
+              btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+          }
+        }
+
+        const tone = data.ok ? (data.warning ? 'warning' : 'success') : 'error';
+        showToast(data.message || (data.ok ? 'Perintah dikirim.' : 'Gagal mengirim perintah.'), tone);
+      } catch (_) {
+        showToast('Koneksi bermasalah. Coba lagi.', 'error');
+      } finally {
+        if (submitter) {
+          submitter.disabled = false;
+          submitter.removeAttribute('aria-busy');
+        }
+      }
+    });
+  });
+
+  // Schedule form target_type -> lamp picker & action dropdown sync (strict CSP compliant)
+  const targetSelect = document.getElementById('scheduleTargetType');
+  const lampField = document.getElementById('scheduleLampField');
+  const actionSelect = document.getElementById('scheduleActionSelect');
+  if (targetSelect && lampField && actionSelect) {
+    const syncScheduleFields = () => {
+      const target = targetSelect.value;
+      lampField.style.display = target === 'lamp' ? '' : 'none';
+      const isDoor = target === 'door';
+      actionSelect.innerHTML = isDoor
+        ? '<option value="close">Kunci (Close)</option><option value="open">Buka (Open)</option>'
+        : '<option value="on">Nyalakan (ON)</option><option value="off">Matikan (OFF)</option>';
+    };
+    targetSelect.addEventListener('change', syncScheduleFields);
+    syncScheduleFields();
+  }
+
+  // Confirmations + double-submit loading feedback on standard POST/PATCH/DELETE forms
+  document.querySelectorAll('form:not([data-async-lamp]):not([data-async-command])').forEach((form) => {
     form.addEventListener('submit', (event) => {
       if (form.dataset.confirm && !window.confirm(form.dataset.confirm || 'Kirim perintah ke perangkat?')) {
         event.preventDefault();

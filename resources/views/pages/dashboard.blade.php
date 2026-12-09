@@ -12,7 +12,7 @@
   <div class="overview-top">
     <div class="overview-title-row">
       <x-brand-mark variant="emblem" />
-      <div class="overview-title">ESP32 SmartHome</div>
+      <div class="overview-title">{{ $primaryDevice->name }}</div>
       <span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span>
     </div>
     <span id="connectionBadge" class="status-pill {{ $online ? 'status-online':'status-offline' }}">
@@ -72,7 +72,7 @@
 
 <div class="quick-lamp-strip">
   @foreach($lamps as $lamp)
-    <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}">
+    <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}" data-async-lamp="chip">
       @csrf
       <input type="hidden" name="state" value="{{ $lamp->is_on ? 'off' : 'on' }}">
       <button type="submit" class="quick-lamp-chip {{ $lamp->is_on ? 'is-on' : '' }}" data-lamp-key="{{ $lamp->lamp_key }}">

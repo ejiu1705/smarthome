@@ -21,11 +21,11 @@
       <h2>Lampu manual</h2>
     </div>
     <div class="lamp-master-actions">
-      <form method="POST" action="{{ route('devices.lamps.all') }}">
+      <form method="POST" action="{{ route('devices.lamps.all') }}" data-async-lamp="all">
         @csrf<input type="hidden" name="state" value="on">
         <button type="submit" class="button button-primary button-small">Nyalakan semua</button>
       </form>
-      <form method="POST" action="{{ route('devices.lamps.all') }}">
+      <form method="POST" action="{{ route('devices.lamps.all') }}" data-async-lamp="all">
         @csrf<input type="hidden" name="state" value="off">
         <button type="submit" class="button button-soft button-small">Matikan semua</button>
       </form>
@@ -34,7 +34,7 @@
 
   <div class="lamp-grid">
     @foreach($lamps as $lamp)
-      <article class="lamp-card {{ $lamp->is_on ? 'lamp-on' : '' }}">
+      <article class="lamp-card {{ $lamp->is_on ? 'lamp-on' : '' }}" data-lamp-card="{{ $lamp->lamp_key }}">
         <div class="lamp-card-top">
           <span class="lamp-bulb {{ $lamp->is_on ? 'is-lit' : '' }}"><x-icon name="bulb" /></span>
           <div class="lamp-title">
@@ -45,7 +45,7 @@
         </div>
 
         <div class="lamp-card-actions">
-          <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}" style="flex:1">
+          <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}" style="flex:1" data-async-lamp="card">
             @csrf
             <input type="hidden" name="state" value="{{ $lamp->is_on ? 'off' : 'on' }}">
             <button type="submit" class="button {{ $lamp->is_on ? 'button-soft' : 'button-primary' }} button-small button-full">
@@ -114,11 +114,11 @@
       </div>
     </div>
     <div class="control-buttons">
-      <form method="POST" action="{{ route('devices.command') }}" data-confirm="Buka pintu utama sekarang?">
+      <form method="POST" action="{{ route('devices.command') }}" data-confirm="Buka pintu utama sekarang?" data-async-command>
         @csrf<input type="hidden" name="device" value="door"><input type="hidden" name="action" value="open">
         <button class="button button-primary" type="submit">Buka</button>
       </form>
-      <form method="POST" action="{{ route('devices.command') }}">
+      <form method="POST" action="{{ route('devices.command') }}" data-async-command>
         @csrf<input type="hidden" name="device" value="door"><input type="hidden" name="action" value="close">
         <button class="button button-soft" type="submit">Kunci</button>
       </form>
@@ -145,11 +145,11 @@
       </div>
     </div>
     <div class="control-buttons">
-      <form method="POST" action="{{ route('devices.command') }}" data-confirm="Nyalakan pompa air sekarang?">
+      <form method="POST" action="{{ route('devices.command') }}" data-confirm="Nyalakan pompa air sekarang?" data-async-command>
         @csrf<input type="hidden" name="device" value="pump"><input type="hidden" name="action" value="on">
         <button class="button button-primary" type="submit">Nyalakan</button>
       </form>
-      <form method="POST" action="{{ route('devices.command') }}">
+      <form method="POST" action="{{ route('devices.command') }}" data-async-command>
         @csrf<input type="hidden" name="device" value="pump"><input type="hidden" name="action" value="off">
         <button class="button button-soft" type="submit">Matikan</button>
       </form>
@@ -173,8 +173,8 @@
       <div><b>Buzzer</b><span>GPIO 27</span></div>
     </div>
     <div class="control-buttons">
-      <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="beep"><button class="button button-dark" type="submit">Beep</button></form>
-      <form method="POST" action="{{ route('devices.command') }}">@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="off"><button class="button button-soft" type="submit">Matikan</button></form>
+      <form method="POST" action="{{ route('devices.command') }}" data-async-command>@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="beep"><button class="button button-dark" type="submit">Beep</button></form>
+      <form method="POST" action="{{ route('devices.command') }}" data-async-command>@csrf<input type="hidden" name="device" value="buzzer"><input type="hidden" name="action" value="off"><button class="button button-soft" type="submit">Matikan</button></form>
     </div>
   </div>
 </div>
@@ -185,7 +185,7 @@
     <h2>Mode penyiraman</h2>
   </div>
   <div class="mode-select-grid">
-    <form method="POST" action="{{ route('devices.command') }}">
+    <form method="POST" action="{{ route('devices.command') }}" data-async-command>
       @csrf<input type="hidden" name="device" value="watering_mode"><input type="hidden" name="action" value="auto">
       <button type="submit" class="mode-choice {{ strtoupper($latest?->watering_mode ?? 'AUTO')==='AUTO' ? 'selected' : '' }}" aria-pressed="{{ strtoupper($latest?->watering_mode ?? 'AUTO')==='AUTO' ? 'true' : 'false' }}">
         <span class="mode-choice-icon"><x-icon name="clock" /></span>
@@ -193,7 +193,7 @@
         <small>Berjalan sesuai ambang tanah.</small>
       </button>
     </form>
-    <form method="POST" action="{{ route('devices.command') }}">
+    <form method="POST" action="{{ route('devices.command') }}" data-async-command>
       @csrf<input type="hidden" name="device" value="watering_mode"><input type="hidden" name="action" value="manual">
       <button type="submit" class="mode-choice {{ strtoupper($latest?->watering_mode ?? 'AUTO')==='MANUAL' ? 'selected' : '' }}" aria-pressed="{{ strtoupper($latest?->watering_mode ?? 'AUTO')==='MANUAL' ? 'true' : 'false' }}">
         <span class="mode-choice-icon"><x-icon name="sliders" /></span>
@@ -222,14 +222,51 @@
   </section>
 @endif
 
-<details class="debug-code-help">
-  <summary><b>Koneksi ESP32 (API &amp; Token)</b></summary>
+<details class="debug-code-help" @if(session('new_device_token')) open @endif>
+  <summary><b>Perangkat &amp; Token ESP32 ({{ $devices->count() }})</b></summary>
+
+  @if(session('new_device_token'))
+    <div class="token-once-box">
+      <b>Token baru ({{ session('new_device_token.device_key') }}) — salin sekarang, hanya tampil sekali:</b>
+      <code>{{ session('new_device_token.token') }}</code>
+      <button type="button" class="button button-primary button-small" data-copy-text="{{ session('new_device_token.token') }}">Salin Token Baru</button>
+    </div>
+  @endif
+
   <div class="copy-bar">
     <button type="button" class="button button-soft button-small" data-copy-text="{{ url('/') }}">Salin Server URL</button>
-    @if($deviceToken)<button type="button" class="button button-soft button-small" data-copy-text="{{ $deviceToken }}">Salin Device Token</button>@endif
   </div>
+
+  @foreach($devices as $unit)
+    <div class="device-unit-row">
+      <div>
+        <b>{{ $unit->name }}</b>
+        <small translate="no">{{ $unit->device_key }} · Token: {{ $unit->token_preview ?: '—' }}@if($unit->last_seen_at) · Aktif {{ $unit->last_seen_at->diffForHumans() }}@endif</small>
+      </div>
+      <div class="device-unit-actions">
+        <form method="POST" action="{{ route('devices.units.rotate', $unit) }}" data-confirm="Buat token baru untuk {{ $unit->name }}? Token lama tidak akan berlaku lagi.">
+          @csrf
+          <button type="submit" class="button button-soft button-small">Rotate token</button>
+        </form>
+        @if($devices->count() > 1)
+          <form method="POST" action="{{ route('devices.units.destroy', $unit) }}" data-confirm="Hapus perangkat {{ $unit->name }}?">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="button button-outline-danger button-small">Hapus</button>
+          </form>
+        @endif
+      </div>
+    </div>
+  @endforeach
+
+  <form method="POST" action="{{ route('devices.units.store') }}" class="add-unit-form">
+    @csrf
+    <input type="text" name="name" placeholder="Tambah ESP32 (mis. ESP32 Garasi)" required maxlength="100">
+    <button type="submit" class="button button-dark button-small">+ Tambah ESP32</button>
+  </form>
+
   <pre>SERVER_BASE_URL : {{ url('/') }}
-X-Device-Token  : {{ $deviceToken }}
+DEVICE_ID       : {{ $primaryDevice->device_key }}
 Firmware penuh  : firmware/esp32_smarthome_remote.ino
 Firmware 1 lampu: firmware/esp32_test_1_lampu.ino</pre>
 </details>

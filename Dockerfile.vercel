@@ -17,8 +17,9 @@ RUN composer dump-autoload --optimize --no-dev --no-interaction
 FROM php:8.4-apache AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq-dev libzip-dev libsqlite3-dev \
-    && docker-php-ext-install -j$(nproc) pdo pdo_pgsql pgsql pdo_mysql pdo_sqlite zip opcache \
+    libpq-dev libzip-dev libsqlite3-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install -j$(nproc) pdo pdo_pgsql pgsql pdo_mysql pdo_sqlite zip opcache gd \
     && a2enmod rewrite headers deflate expires \
     && rm -rf /var/lib/apt/lists/*
 

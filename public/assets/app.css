@@ -1810,3 +1810,160 @@ code {
 .mock-status .lottie-sm { width: 16px; height: 16px; }
 .empty-inline > .lottie-slot { background: transparent; width: 38px; height: 38px; }
 .overview-title-row { display: flex; align-items: center; gap: 10px; }
+
+/* ==================== ASYNC TOAST, SCHEDULES & MULTI-DEVICE ==================== */
+.live-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 14px);
+  opacity: 0;
+  z-index: 60;
+  max-width: min(92vw, 420px);
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #132238;
+  box-shadow: 0 14px 32px rgba(19, 34, 56, 0.28);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  pointer-events: none;
+}
+.live-toast.is-visible { transform: translate(-50%, 0); opacity: 1; }
+.live-toast.toast-success { background: #1c6b45; }
+.live-toast.toast-warning { background: #946211; }
+.live-toast.toast-error { background: #b4342e; }
+
+.label-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.forgot-link { font-size: 12px; font-weight: 700; color: var(--green); }
+
+.token-once-box {
+  background: #edf7f1;
+  border: 1px solid #b8dec6;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: #164f33;
+}
+.token-once-box code {
+  width: 100%;
+  word-break: break-all;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #d2e8da;
+  font-size: 12px;
+}
+.device-unit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #eef2ed;
+  flex-wrap: wrap;
+}
+.device-unit-row b { display: block; font-size: 13px; }
+.device-unit-row small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.device-unit-actions { display: flex; gap: 8px; align-items: center; }
+.device-unit-actions form { margin: 0; }
+.add-unit-form {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.add-unit-form input {
+  flex: 1;
+  min-width: 180px;
+  height: 36px;
+  border: 1px solid #d7e2d8;
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.schedule-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.schedule-card.is-disabled { opacity: 0.65; }
+.schedule-time {
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: #132238;
+  color: #b4ebc9;
+  flex-shrink: 0;
+}
+.schedule-info { flex: 1; min-width: 0; }
+.schedule-info b { display: block; font-size: 14px; }
+.schedule-info span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.schedule-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.schedule-actions form { margin: 0; }
+
+.schedule-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.schedule-form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a5d53;
+}
+.schedule-form input[type="text"],
+.schedule-form input[type="time"],
+.schedule-form select {
+  height: 38px;
+  border: 1px solid #d7e2d8;
+  border-radius: 9px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: #ffffff;
+}
+.day-pills {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.day-pill { cursor: pointer; }
+.day-pill input { display: none; }
+.day-pill span {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid #d7e2d8;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5c6d63;
+  background: #ffffff;
+}
+.day-pill input:checked + span {
+  background: #132238;
+  border-color: #132238;
+  color: #b4ebc9;
+}
+@media (max-width: 640px) {
+  .schedule-form { grid-template-columns: 1fr; }
+  .schedule-card { flex-wrap: wrap; }
+}

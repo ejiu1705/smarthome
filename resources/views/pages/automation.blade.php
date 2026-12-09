@@ -68,4 +68,98 @@
     </div>
   @endforelse
 </div>
+
+<div class="section-title-row section-spaced">
+  <h2>Jadwal otomatis (Timer)</h2>
+</div>
+
+<div class="rules-list">
+  @forelse($schedules as $schedule)
+    <article class="schedule-card {{ $schedule->enabled ? '' : 'is-disabled' }}">
+      <div class="schedule-time">{{ $schedule->run_time }}</div>
+      <div class="schedule-info">
+        <b>{{ $schedule->name }}</b>
+        <span>
+          @if($schedule->target_type === 'lamp')
+            {{ $schedule->lamp?->name ?? 'Lampu' }} → {{ strtoupper($schedule->action) }}
+          @elseif($schedule->target_type === 'lamp_all')
+            Semua lampu → {{ strtoupper($schedule->action) }}
+          @elseif($schedule->target_type === 'pump')
+            Pompa air → {{ strtoupper($schedule->action) }}
+          @else
+            Pintu utama → {{ $schedule->action === 'open' ? 'Buka' : 'Kunci' }}
+          @endif
+          · {{ $schedule->daysLabel() }}
+        </span>
+      </div>
+      <div class="schedule-actions">
+        <form method="POST" action="{{ route('schedules.toggle', $schedule) }}">
+          @csrf
+          @method('PATCH')
+          <button type="submit" class="button {{ $schedule->enabled ? 'button-primary' : 'button-soft' }} button-small">
+            {{ $schedule->enabled ? 'Aktif' : 'Nonaktif' }}
+          </button>
+        </form>
+        <form method="POST" action="{{ route('schedules.destroy', $schedule) }}" data-confirm="Hapus jadwal {{ $schedule->name }}?">
+          @csrf
+          @method('DELETE')
+          <button type="submit" class="button button-outline-danger button-small" aria-label="Hapus jadwal">×</button>
+        </form>
+      </div>
+    </article>
+  @empty
+    <div class="empty-state">
+      <div class="empty-icon"><x-icon name="clock" /></div>
+      <h3>Belum ada jadwal timer</h3>
+    </div>
+  @endforelse
+</div>
+
+<details class="add-lamp-box" style="margin-top:14px">
+  <summary><b>+ Tambah jadwal timer</b></summary>
+  <form method="POST" action="{{ route('schedules.store') }}" class="schedule-form" id="scheduleCreateForm">
+    @csrf
+    <label>
+      Nama jadwal
+      <input type="text" name="name" placeholder="Lampu Teras Sore" required maxlength="100">
+    </label>
+    <label>
+      Jam (WIB)
+      <input type="time" name="run_time" value="18:00" required>
+    </label>
+    <label>
+      Perangkat
+      <select name="target_type" id="scheduleTargetType">
+        <option value="lamp">Lampu tertentu</option>
+        <option value="lamp_all">Semua lampu</option>
+        <option value="pump">Pompa air</option>
+        <option value="door">Pintu utama</option>
+      </select>
+    </label>
+    <label id="scheduleLampField">
+      Pilih lampu
+      <select name="smart_lamp_id">
+        @foreach($lamps as $lamp)
+          <option value="{{ $lamp->id }}">{{ $lamp->name }} (GPIO {{ $lamp->gpio_pin }})</option>
+        @endforeach
+      </select>
+    </label>
+    <label>
+      Aksi
+      <select name="action" id="scheduleActionSelect">
+        <option value="on">Nyalakan (ON)</option>
+        <option value="off">Matikan (OFF)</option>
+      </select>
+    </label>
+    <div class="day-pills" role="group" aria-label="Hari aktif">
+      @foreach([1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab', 7 => 'Min'] as $dayNum => $dayName)
+        <label class="day-pill">
+          <input type="checkbox" name="days_of_week[]" value="{{ $dayNum }}" checked>
+          <span>{{ $dayName }}</span>
+        </label>
+      @endforeach
+    </div>
+    <button type="submit" class="button button-dark button-small">Simpan jadwal</button>
+  </form>
+</details>
 @endsection

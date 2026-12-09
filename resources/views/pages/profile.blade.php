@@ -10,8 +10,8 @@
 <div class="profile-layout">
     <section class="profile-card profile-summary">
         <div class="profile-avatar-large">
-            @if(auth()->user()->avatar)
-                <img src="{{ asset('storage/'.auth()->user()->avatar) }}" alt="Foto profil" width="80" height="80">
+            @if(auth()->user()->avatarUrl())
+                <img src="{{ auth()->user()->avatarUrl() }}" alt="Foto profil" width="80" height="80">
             @else
                 {{ strtoupper(substr(auth()->user()->name,0,1)) }}
             @endif
@@ -56,6 +56,23 @@
             </label>
 
             <div class="form-divider"></div>
+            <h3 class="form-subheading">Notifikasi Telegram (Gratis)</h3>
+            <label>
+                Telegram Chat ID <span class="optional">(opsional)</span>
+                <input name="telegram_chat_id" value="{{ old('telegram_chat_id', auth()->user()->telegram_chat_id) }}" placeholder="Contoh: 123456789" inputmode="numeric">
+            </label>
+            <label class="check-line">
+                <input type="hidden" name="alert_on_error" value="0">
+                <input type="checkbox" name="alert_on_error" value="1" @checked(old('alert_on_error', auth()->user()->alert_on_error))>
+                <span>Kirim alert Telegram saat sensor atau ESP32 error</span>
+            </label>
+            <label class="check-line">
+                <input type="hidden" name="alert_on_offline" value="0">
+                <input type="checkbox" name="alert_on_offline" value="1" @checked(old('alert_on_offline', auth()->user()->alert_on_offline))>
+                <span>Kirim alert saat perangkat offline</span>
+            </label>
+
+            <div class="form-divider"></div>
             <h3 class="form-subheading">Ganti password</h3>
             <label>
                 Password saat ini
@@ -81,6 +98,13 @@
 
             <button class="button button-primary button-large" type="submit">Simpan perubahan</button>
         </form>
+
+        @if(auth()->user()->telegram_chat_id)
+            <form method="POST" action="{{ route('profile.test-telegram') }}" style="margin-top:12px">
+                @csrf
+                <button class="button button-soft button-small" type="submit">Kirim tes notifikasi Telegram</button>
+            </form>
+        @endif
     </section>
 </div>
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SmartLamp;
 use App\Services\CommandDispatchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -12,9 +13,9 @@ use Illuminate\Validation\Rule;
 class LampController extends Controller
 {
     /**
-     * Toggle a single manual lamp ON or OFF (no sensor dependency).
+     * Toggle a single manual lamp ON or OFF (no sensor dependency). Supports instant AJAX JSON.
      */
-    public function toggle(Request $request, SmartLamp $lamp, CommandDispatchService $dispatcher): RedirectResponse
+    public function toggle(Request $request, SmartLamp $lamp, CommandDispatchService $dispatcher): RedirectResponse|JsonResponse
     {
         abort_unless($lamp->user_id === $request->user()->id, 404);
 
@@ -35,6 +36,7 @@ class LampController extends Controller
             'last_toggled_at' => now(),
         ]);
 
+        $deviceKey = $request->user()->primaryDevice()->device_key;
         $result = $dispatcher->dispatch(
             $request->user(),
             'lamp.'.$lamp->lamp_key.'.'.$action,
@@ -46,20 +48,38 @@ class LampController extends Controller
                 'value' => $nextState ? '1' : '0',
                 'source' => 'web-lamp',
             ],
-            'GPIO '.$lamp->gpio_pin
+            'GPIO '.$lamp->gpio_pin,
+            $deviceKey
         );
 
-        if (!$result['delivered']) {
-            return back()->with('warning', $lamp->name.' diubah ke '.($nextState ? 'ON' : 'OFF').' di web, tetapi gagal dikirim via MQTT.');
+        $message = $result['delivered']
+            ? $lamp->name.' (GPIO '.$lamp->gpio_pin.') '.($nextState ? 'dinyalakan' : 'dimatikan').'.'
+            : $lamp->name.' diubah ke '.($nextState ? 'ON' : 'OFF').' di web, tetapi gagal dikirim via MQTT.';
+
+        if ($request->expectsJson()) {
+            $all = $request->user()->lamps()->get(['lamp_key', 'is_on']);
+
+            return response()->json([
+                'ok' => (bool) $result['delivered'],
+                'warning' => !$result['delivered'],
+                'message' => $message,
+                'lamp' => [
+                    'id' => $lamp->id,
+                    'lamp_key' => $lamp->lamp_key,
+                    'is_on' => (bool) $lamp->is_on,
+                ],
+                'lamps_on_count' => $all->where('is_on', true)->count(),
+                'lamps_total' => $all->count(),
+            ]);
         }
 
-        return back()->with('success', $lamp->name.' (GPIO '.$lamp->gpio_pin.') '.($nextState ? 'dinyalakan' : 'dimatikan').'.');
+        return back()->with($result['delivered'] ? 'success' : 'warning', $message);
     }
 
     /**
-     * Master switch: turn all manual lamps ON or OFF at once.
+     * Master switch: turn all manual lamps ON or OFF at once. Supports instant AJAX JSON.
      */
-    public function toggleAll(Request $request, CommandDispatchService $dispatcher): RedirectResponse
+    public function toggleAll(Request $request, CommandDispatchService $dispatcher): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'state' => ['required', 'in:on,off'],
@@ -69,6 +89,10 @@ class LampController extends Controller
         $lamps = $request->user()->lamps()->orderBy('id')->get();
 
         if ($lamps->isEmpty()) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Belum ada lampu yang terdaftar.'], 422);
+            }
+
             return back()->with('warning', 'Belum ada lampu yang terdaftar.');
         }
 
@@ -78,6 +102,7 @@ class LampController extends Controller
         ]);
 
         $pins = $lamps->pluck('gpio_pin')->values()->all();
+        $deviceKey = $request->user()->primaryDevice()->device_key;
         $result = $dispatcher->dispatch(
             $request->user(),
             'lamp.all.'.$data['state'],
@@ -89,14 +114,26 @@ class LampController extends Controller
                 'value' => $nextState ? '1' : '0',
                 'source' => 'web-lamp-master',
             ],
-            count($pins).' lampu'
+            count($pins).' lampu',
+            $deviceKey
         );
 
-        if (!$result['delivered']) {
-            return back()->with('warning', 'Status semua lampu diubah, tetapi gagal dikirim via MQTT.');
+        $message = $result['delivered']
+            ? 'Semua lampu ('.count($pins).') '.($nextState ? 'dinyalakan' : 'dimatikan').'.'
+            : 'Status semua lampu diubah, tetapi gagal dikirim via MQTT.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => (bool) $result['delivered'],
+                'warning' => !$result['delivered'],
+                'message' => $message,
+                'all_state' => $nextState,
+                'lamps_on_count' => $nextState ? count($pins) : 0,
+                'lamps_total' => count($pins),
+            ]);
         }
 
-        return back()->with('success', 'Semua lampu ('.count($pins).') '.($nextState ? 'dinyalakan' : 'dimatikan').'.');
+        return back()->with($result['delivered'] ? 'success' : 'warning', $message);
     }
 
     /**

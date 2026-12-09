@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Device;
 use App\Models\DeviceLog;
 use App\Models\SensorReading;
 use App\Models\SmartLamp;
@@ -53,12 +54,18 @@ class TelemetryIngestionService
         }
 
         if (!empty($data['lamps']) && is_array($data['lamps'])) {
+            $ownerId = Device::where('device_key', $deviceKey)->value('user_id');
             foreach ($data['lamps'] as $lampKey => $state) {
-                SmartLamp::where('lamp_key', (string) $lampKey)->update(['is_on' => (bool) $state]);
+                $q = SmartLamp::where('lamp_key', (string) $lampKey);
+                if ($ownerId) {
+                    $q->where('user_id', $ownerId);
+                }
+                $q->update(['is_on' => (bool) $state]);
             }
         }
 
         $this->evaluateAnomalies($reading, $payload, $recordedAt);
+        app(DataPruningService::class)->maybeOpportunisticPrune();
 
         return $reading;
     }
@@ -84,6 +91,7 @@ class TelemetryIngestionService
         ]);
 
         Log::log($level, $message, ['device_code' => $code]);
+        app(AlertNotificationService::class)->notifyDeviceLog($log);
 
         return $log;
     }
@@ -188,10 +196,10 @@ class TelemetryIngestionService
     /**
      * Built-in test scenario simulator for verifying Dashboard, anomaly detection, and Debug recovery.
      */
-    public function simulateScenario(string $scenario): string
+    public function simulateScenario(string $scenario, string $deviceKey = 'esp32-main'): string
     {
         $base = [
-            'device_id' => 'esp32-main',
+            'device_id' => $deviceKey,
             'temperature_c' => round(27.5 + mt_rand(0, 30) / 10, 1),
             'air_humidity_percent' => round(62 + mt_rand(0, 140) / 10, 1),
             'soil_raw' => mt_rand(1650, 2150),

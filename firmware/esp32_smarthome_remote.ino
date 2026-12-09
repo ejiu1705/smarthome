@@ -33,11 +33,49 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <WebServer.h>
+#include <Preferences.h>
 #include <ArduinoJson.h>
 
 // Ubah ke 1 setelah library DHT / ESP32Servo terpasang di Arduino IDE
 #define USE_DHT_LIBRARY   0
 #define USE_SERVO_LIBRARY 0
+// 1 = Verifikasi TLS HTTPS dengan ISRG Root X1 (Let's Encrypt / Vercel). Ubah ke 0 untuk dev cert lokal.
+#define USE_TLS_VERIFY    1
+
+// ISRG Root X1 (berlaku s/d 2035 — digunakan oleh Vercel & Let's Encrypt)
+static const char* ISRG_ROOT_X1 = \
+"-----BEGIN CERTIFICATE-----\n" \
+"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\n" \
+"-----END CERTIFICATE-----\n";
 
 #if USE_DHT_LIBRARY
   #include <DHT.h>
@@ -46,15 +84,26 @@
   #include <ESP32Servo.h>
 #endif
 
-// ==================== KONFIGURASI JARINGAN & SERVER ====================
-const char* WIFI_SSID       = "GANTI_NAMA_WIFI_2_4GHZ";
-const char* WIFI_PASSWORD   = "GANTI_PASSWORD_WIFI";
+// ==================== KONFIGURASI DEFAULT (BISA DIUBAH LEWAT PORTAL WIFI AP) ====================
+const char* DEFAULT_WIFI_SSID       = "GANTI_NAMA_WIFI_2_4GHZ";
+const char* DEFAULT_WIFI_PASSWORD   = "GANTI_PASSWORD_WIFI";
+const char* DEFAULT_SERVER_BASE_URL = "https://smarthome-fawn.vercel.app";
+const char* DEFAULT_DEVICE_ID       = "esp32-main";
+const char* DEFAULT_DEVICE_TOKEN    = "GANTI_DENGAN_TOKEN_PERANGKAT_ANDA";
 
-// Lokal satu Wi-Fi: "http://192.168.1.45:8000"
-// Jarak jauh via internet (ngrok / hosting): "https://domain-atau-ngrok-anda"
-const char* SERVER_BASE_URL = "http://192.168.1.45:8000";
-const char* DEVICE_ID       = "esp32-main";
-const char* DEVICE_TOKEN    = "GANTI_DENGAN_IOT_DEVICE_TOKEN_DI_ENV";
+// Runtime config (disimpan otomatis di NVS flash ESP32 via Preferences)
+String cfgWifiSsid;
+String cfgWifiPass;
+String cfgServerUrl;
+String cfgDeviceId;
+String cfgDeviceToken;
+
+const int PIN_SETUP_BUTTON = 0; // Tombol BOOT bawaan ESP32 (tahan 3 detik untuk buka Wi-Fi Setup Portal)
+Preferences prefs;
+WebServer   portalServer(80);
+bool        portalMode      = false;
+int         wifiFailCount   = 0;
+unsigned long bootBtnHoldAt = 0;
 
 // ==================== MAPPING PIN GPIO ESP32 ====================
 // Sesuaikan dengan rangkaian fisik Anda
@@ -110,24 +159,81 @@ unsigned long doorOpenedAt    = 0;
 bool pendingRestart           = false;
 unsigned long restartAt       = 0;
 
-// ==================== HELPER HTTP (SUPPORT HTTP & HTTPS) ====================
+// ==================== HELPER HTTP (SUPPORT HTTP & HTTPS + TLS VERIFY) ====================
 bool beginApiClient(HTTPClient& http, WiFiClient& plainClient, WiFiClientSecure& secureClient, const String& path) {
-  String url = String(SERVER_BASE_URL) + path;
+  String base = cfgServerUrl;
+  while (base.endsWith("/")) base.remove(base.length() - 1);
+  String url = base + path;
   bool ok = false;
   if (url.startsWith("https://")) {
-    secureClient.setInsecure(); // Untuk ngrok / TLS cepat; di produksi gunakan root CA certificate
+    #if USE_TLS_VERIFY
+      secureClient.setCACert(ISRG_ROOT_X1);
+    #else
+      secureClient.setInsecure();
+    #endif
     ok = http.begin(secureClient, url);
   } else {
     ok = http.begin(plainClient, url);
   }
   if (ok) {
     http.setTimeout(6000);
-    http.addHeader("X-Device-Token", DEVICE_TOKEN);
+    http.addHeader("X-Device-Token", cfgDeviceToken);
     http.addHeader("Accept", "application/json");
     http.addHeader("Content-Type", "application/json");
     http.addHeader("ngrok-skip-browser-warning", "true");
   }
   return ok;
+}
+
+void loadConfigFromNvs() {
+  prefs.begin("smarthome", true);
+  cfgWifiSsid    = prefs.getString("ssid", DEFAULT_WIFI_SSID);
+  cfgWifiPass    = prefs.getString("pass", DEFAULT_WIFI_PASSWORD);
+  cfgServerUrl   = prefs.getString("url", DEFAULT_SERVER_BASE_URL);
+  cfgDeviceId    = prefs.getString("devid", DEFAULT_DEVICE_ID);
+  cfgDeviceToken = prefs.getString("token", DEFAULT_DEVICE_TOKEN);
+  prefs.end();
+}
+
+void writeRelay(bool on);
+
+void startSetupPortal() {
+  if (portalMode) return;
+  portalMode = true;
+  writeRelay(false); // Pastikan pompa aman OFF saat masuk mode setup
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP("SmartHome-Setup");
+  Serial.println("[PORTAL] Wi-Fi AP aktif: SSID=SmartHome-Setup | Buka http://192.168.4.1");
+
+  portalServer.on("/", HTTP_GET, []() {
+    String html = F("<!doctype html><html lang='id'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>SmartHome ESP32 Setup</title>"
+      "<style>body{font-family:sans-serif;background:#132238;color:#fff;padding:24px;max-width:420px;margin:auto}label{display:block;margin:12px 0 4px;font-size:13px}"
+      "input{width:100%;padding:10px;border-radius:8px;border:0;box-sizing:border-box}button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;background:#25865d;color:#fff;font-weight:700}</style></head><body>"
+      "<h2>Setup ESP32 SmartHome</h2><form method='POST' action='/save'>");
+    html += "<label>Wi-Fi SSID (2.4 GHz)</label><input name='ssid' value='" + cfgWifiSsid + "' required>";
+    html += "<label>Password Wi-Fi</label><input type='password' name='pass' value='" + cfgWifiPass + "'>";
+    html += "<label>Server URL</label><input name='url' value='" + cfgServerUrl + "' required>";
+    html += "<label>Device ID</label><input name='devid' value='" + cfgDeviceId + "' required>";
+    html += "<label>Device Token</label><input name='token' value='" + cfgDeviceToken + "' required>";
+    html += F("<button type='submit'>Simpan &amp; Restart</button></form></body></html>");
+    portalServer.send(200, "text/html", html);
+  });
+
+  portalServer.on("/save", HTTP_POST, []() {
+    prefs.begin("smarthome", false);
+    if (portalServer.hasArg("ssid"))  prefs.putString("ssid", portalServer.arg("ssid"));
+    if (portalServer.hasArg("pass"))  prefs.putString("pass", portalServer.arg("pass"));
+    if (portalServer.hasArg("url"))   prefs.putString("url", portalServer.arg("url"));
+    if (portalServer.hasArg("devid")) prefs.putString("devid", portalServer.arg("devid"));
+    if (portalServer.hasArg("token")) prefs.putString("token", portalServer.arg("token"));
+    prefs.end();
+    portalServer.send(200, "text/html", "<h3>Konfigurasi tersimpan. ESP32 restart...</h3>");
+    delay(800);
+    ESP.restart();
+  });
+
+  portalServer.begin();
 }
 
 void sendDeviceLog(const char* level, const char* module, const char* code, const char* message) {
@@ -138,7 +244,7 @@ void sendDeviceLog(const char* level, const char* module, const char* code, cons
   if (!beginApiClient(http, plainClient, secureClient, "/api/v1/device/log")) return;
 
   JsonDocument doc;
-  doc["device_id"] = DEVICE_ID;
+  doc["device_id"] = cfgDeviceId;
   doc["level"]     = level;
   doc["module"]    = module;
   doc["code"]      = code;
@@ -499,7 +605,7 @@ void sendTelemetryAndProcessCommands() {
   if (!beginApiClient(http, plainClient, secureClient, "/api/v1/device/telemetry")) return;
 
   JsonDocument doc;
-  doc["device_id"] = DEVICE_ID;
+  doc["device_id"] = cfgDeviceId;
   if (dhtOk) {
     doc["temperature_c"] = round(tempC * 10.0f) / 10.0f;
     doc["air_humidity_percent"] = round(humPct * 10.0f) / 10.0f;
@@ -549,7 +655,7 @@ void pollRemoteCommands() {
   WiFiClient plainClient;
   WiFiClientSecure secureClient;
   HTTPClient http;
-  if (!beginApiClient(http, plainClient, secureClient, String("/api/v1/device/commands?device_id=") + DEVICE_ID)) return;
+  if (!beginApiClient(http, plainClient, secureClient, String("/api/v1/device/commands?device_id=") + cfgDeviceId)) return;
 
   int httpCode = http.GET();
   if (httpCode == 200) {
@@ -615,6 +721,7 @@ void maintainWifiNonBlocking() {
   if (WiFi.status() == WL_CONNECTED) {
     if (!wasWifiConnected) {
       wasWifiConnected = true;
+      wifiFailCount = 0;
       wifiBackoffMs = 2000UL;
       Serial.printf("[WIFI] Terhubung! IP ESP32: %s | RSSI: %d dBm\n",
                     WiFi.localIP().toString().c_str(), WiFi.RSSI());
@@ -628,10 +735,15 @@ void maintainWifiNonBlocking() {
   unsigned long now = millis();
   if (lastWifiTryAt == 0 || (now - lastWifiTryAt >= wifiBackoffMs)) {
     lastWifiTryAt = now;
+    wifiFailCount++;
+    if (wifiFailCount >= 5 && cfgWifiSsid == "GANTI_NAMA_WIFI_2_4GHZ") {
+      startSetupPortal();
+      return;
+    }
     Serial.printf("[WIFI] Menghubungkan ulang ke %s (retry %lus)...\n",
-                  WIFI_SSID, wifiBackoffMs / 1000UL);
+                  cfgWifiSsid.c_str(), wifiBackoffMs / 1000UL);
     WiFi.disconnect(false);
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.begin(cfgWifiSsid.c_str(), cfgWifiPass.c_str());
     wifiBackoffMs = min(wifiBackoffMs * 2UL, 30000UL);
   }
 }
@@ -661,6 +773,9 @@ void setup() {
   Serial.printf("\n[BOOT] SmartHome ESP32 Remote | Reset reason=%d | Free heap=%u bytes\n",
                 (int)esp_reset_reason(), (unsigned)ESP.getFreeHeap());
 
+  pinMode(PIN_SETUP_BUTTON, INPUT_PULLUP);
+  loadConfigFromNvs();
+
   // Pastikan semua aktuator OFF saat boot
   pinMode(PIN_RELAY_PUMP, OUTPUT);
   writeRelay(false);
@@ -686,6 +801,21 @@ void setup() {
 }
 
 void loop() {
+  // Tahan tombol BOOT (GPIO 0) selama 3 detik untuk membuka Wi-Fi Setup Portal
+  if (digitalRead(PIN_SETUP_BUTTON) == LOW) {
+    if (bootBtnHoldAt == 0) bootBtnHoldAt = millis();
+    else if (!portalMode && (millis() - bootBtnHoldAt >= 3000UL)) {
+      startSetupPortal();
+    }
+  } else {
+    bootBtnHoldAt = 0;
+  }
+
+  if (portalMode) {
+    portalServer.handleClient();
+    return;
+  }
+
   if (pendingRestart && (long)(millis() - restartAt) >= 0) {
     ESP.restart();
   }

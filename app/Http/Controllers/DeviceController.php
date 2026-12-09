@@ -2,33 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Device;
 use App\Models\DeviceCommand;
 use App\Models\DeviceLog;
 use App\Models\SensorReading;
 use App\Models\SmartLamp;
 use App\Services\CommandDispatchService;
 use App\Services\DiagnosticsService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DeviceController extends Controller
 {
     public function index(Request $request, DiagnosticsService $diagnostics): View
     {
-        SmartLamp::ensureDefaultsForUser($request->user());
-        $lamps = $request->user()->lamps()->orderBy('id')->get();
-        $latest = SensorReading::latest('recorded_at')->first();
+        $user = $request->user();
+        $primaryDevice = $user->primaryDevice();
+        $devices = $user->devices()->orderBy('id')->get();
+        $deviceKeys = $devices->pluck('device_key')->all();
+
+        SmartLamp::ensureDefaultsForUser($user);
+        $lamps = $user->lamps()->orderBy('id')->get();
+        $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
         $online = $latest && $latest->recorded_at?->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
-        $openErrors = DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
-        $openWarnings = DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count();
+        $openErrors = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
+        $openWarnings = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count();
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrors, $openWarnings);
         $brokerStatus = $diagnostics->probeMqttBroker();
-        $queuedCount = DeviceCommand::where('device_key', 'esp32-main')->where('status', 'queued')->where('created_at', '>=', now()->subMinutes(10))->count();
-        $recentCommands = $request->user()->commands()->latest()->limit(6)->get();
+        $queuedCount = DeviceCommand::whereIn('device_key', $deviceKeys)->where('status', 'queued')->where('created_at', '>=', now()->subMinutes(10))->count();
+        $recentCommands = $user->commands()->latest()->limit(6)->get();
         $transportMode = (string) config('services.device.transport', 'hybrid');
-        $deviceToken = (string) config('services.device.token', '');
 
         return view('pages.devices', compact(
+            'primaryDevice',
+            'devices',
             'lamps',
             'latest',
             'online',
@@ -36,37 +46,37 @@ class DeviceController extends Controller
             'brokerStatus',
             'queuedCount',
             'recentCommands',
-            'transportMode',
-            'deviceToken'
+            'transportMode'
         ));
     }
 
-    public function command(Request $request, CommandDispatchService $dispatcher)
+    public function command(Request $request, CommandDispatchService $dispatcher): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'device' => ['required', 'in:door,pump,watering_mode,led,buzzer'],
             'action' => ['required', 'string', 'in:open,close,on,off,auto,manual,toggle,beep'],
             'value' => ['nullable'],
         ]);
-        if ($data['device'] === 'door' && !in_array($data['action'], ['open', 'close'], true)) {
-            return back()->with('error', 'Perintah pintu tidak valid.');
+
+        $invalidMessage = match (true) {
+            $data['device'] === 'door' && !in_array($data['action'], ['open', 'close'], true) => 'Perintah pintu tidak valid.',
+            $data['device'] === 'pump' && !in_array($data['action'], ['on', 'off'], true) => 'Perintah pompa tidak valid.',
+            $data['device'] === 'watering_mode' && !in_array($data['action'], ['auto', 'manual'], true) => 'Mode penyiraman tidak valid.',
+            $data['device'] === 'led' && !in_array($data['action'], ['on', 'off', 'toggle'], true) => 'Perintah LED tidak valid.',
+            $data['device'] === 'buzzer' && !in_array($data['action'], ['on', 'off', 'beep'], true) => 'Perintah buzzer tidak valid.',
+            default => null,
+        };
+        if ($invalidMessage) {
+            return $this->respond($request, false, $invalidMessage, 422);
         }
-        if ($data['device'] === 'pump' && !in_array($data['action'], ['on', 'off'], true)) {
-            return back()->with('error', 'Perintah pompa tidak valid.');
-        }
-        if ($data['device'] === 'watering_mode' && !in_array($data['action'], ['auto', 'manual'], true)) {
-            return back()->with('error', 'Mode penyiraman tidak valid.');
-        }
-        if ($data['device'] === 'led' && !in_array($data['action'], ['on', 'off', 'toggle'], true)) {
-            return back()->with('error', 'Perintah LED tidak valid.');
-        }
-        if ($data['device'] === 'buzzer' && !in_array($data['action'], ['on', 'off', 'beep'], true)) {
-            return back()->with('error', 'Perintah buzzer tidak valid.');
-        }
+
+        $primaryDevice = $request->user()->primaryDevice();
+        $deviceKey = $primaryDevice->device_key;
+
         if ($data['device'] === 'pump' && $data['action'] === 'on') {
-            $latest = SensorReading::latest('recorded_at')->first();
+            $latest = SensorReading::where('device_key', $deviceKey)->latest('recorded_at')->first();
             if (((($latest?->payload ?? [])['soil_sensor'] ?? null) === 'ERROR') || ((($latest?->payload ?? [])['watering_lockout'] ?? false))) {
-                return back()->with('error', 'Pompa ditolak: sensor tanah bermasalah atau safety lock aktif.');
+                return $this->respond($request, false, 'Pompa ditolak: sensor tanah bermasalah atau safety lock aktif.', 422);
             }
         }
 
@@ -79,17 +89,79 @@ class DeviceController extends Controller
                 'value' => $data['value'] ?? null,
                 'source' => 'web',
             ],
-            is_scalar($data['value'] ?? null) ? (string) $data['value'] : null
+            is_scalar($data['value'] ?? null) ? (string) $data['value'] : null,
+            $deviceKey
         );
 
         if (!$result['delivered']) {
-            return back()->with('error', 'Gagal mengirim perintah via MQTT: '.$result['error']);
+            return $this->respond($request, false, 'Gagal mengirim perintah via MQTT: '.$result['error'], 503);
         }
 
-        if ($result['transport'] === 'mqtt') {
-            return back()->with('success', 'Perintah dikirim langsung ke ESP32 via MQTT. Menunggu ACK & telemetri terbaru.');
+        $msg = $result['transport'] === 'mqtt'
+            ? 'Perintah dikirim langsung ke ESP32 via MQTT.'
+            : 'Perintah masuk antrean kontrol jarak jauh (HTTP ESP32).';
+
+        return $this->respond($request, true, $msg, 200, [
+            'device' => $data['device'],
+            'action' => $data['action'],
+            'transport' => $result['transport'],
+        ]);
+    }
+
+    public function storeDevice(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+        ]);
+
+        if ($request->user()->devices()->count() >= 5) {
+            return back()->with('error', 'Maksimal 5 perangkat ESP32 per akun.');
         }
 
-        return back()->with('success', 'Perintah masuk antrean kontrol jarak jauh (HTTP ESP32). ESP32 akan langsung mengeksekusinya pada polling berikutnya.');
+        $plain = Device::generatePlainToken();
+        $deviceKey = 'esp32-'.strtolower(Str::random(6));
+
+        $device = $request->user()->devices()->create([
+            'device_key' => $deviceKey,
+            'name' => trim($data['name']),
+            'token_hash' => Device::hashToken($plain),
+            'token_preview' => Device::previewToken($plain),
+        ]);
+
+        return back()
+            ->with('success', 'Perangkat "'.$device->name.'" ('.$device->device_key.') ditambahkan.')
+            ->with('new_device_token', ['device_key' => $device->device_key, 'token' => $plain]);
+    }
+
+    public function rotateToken(Request $request, Device $device): RedirectResponse
+    {
+        abort_unless($device->user_id === $request->user()->id, 404);
+        $plain = $device->rotateToken();
+
+        return back()
+            ->with('success', 'Token baru untuk '.$device->name.' berhasil dibuat. Salin sekarang — hanya ditampilkan sekali.')
+            ->with('new_device_token', ['device_key' => $device->device_key, 'token' => $plain]);
+    }
+
+    public function destroyDevice(Request $request, Device $device): RedirectResponse
+    {
+        abort_unless($device->user_id === $request->user()->id, 404);
+        if ($request->user()->devices()->count() <= 1) {
+            return back()->with('error', 'Minimal harus ada 1 perangkat ESP32 aktif.');
+        }
+
+        $name = $device->name;
+        $device->delete();
+
+        return back()->with('success', 'Perangkat "'.$name.'" dihapus.');
+    }
+
+    private function respond(Request $request, bool $ok, string $message, int $status = 200, array $extra = []): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => $ok, 'message' => $message] + $extra, $status);
+        }
+
+        return back()->with($ok ? 'success' : 'error', $message);
     }
 }

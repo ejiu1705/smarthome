@@ -18,7 +18,10 @@ class DebugController extends Controller
 {
     public function index(Request $request, DiagnosticsService $diagnostics): View
     {
-        $query = DeviceLog::query()->with('resolver');
+        $user = $request->user();
+        $deviceKeys = $user->ownedDeviceKeys();
+
+        $query = DeviceLog::query()->whereIn('device_key', $deviceKeys)->with('resolver');
 
         $level = $request->string('level')->toString();
         if (in_array($level, ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'], true)) {
@@ -42,17 +45,17 @@ class DebugController extends Controller
         $logs = $query->orderByRaw('CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END')->latest('occurred_at')->paginate(20)->withQueryString();
 
         $counts = [
-            'error' => DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count(),
-            'warning' => DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count(),
-            'info' => DeviceLog::whereNull('resolved_at')->whereIn('level', ['info', 'debug'])->count(),
-            'resolved' => DeviceLog::whereNotNull('resolved_at')->count(),
+            'error' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count(),
+            'warning' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count(),
+            'info' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['info', 'debug'])->count(),
+            'resolved' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNotNull('resolved_at')->count(),
         ];
 
-        $latest = SensorReading::latest('recorded_at')->first();
+        $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
         $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
         $health = $diagnostics->healthReport($latest, (bool) $online, $counts['error'], $counts['warning']);
         $brokerStatus = $diagnostics->probeMqttBroker();
-        $recentRecoveryCommands = DeviceCommand::where('action', 'like', 'system.%')->latest()->limit(5)->get();
+        $recentRecoveryCommands = DeviceCommand::whereIn('device_key', $deviceKeys)->where('action', 'like', 'system.%')->latest()->limit(5)->get();
         $globalActions = $diagnostics->globalRecoveryActions();
         $mqttConfig = config('services.smarthome_mqtt');
 
@@ -87,6 +90,7 @@ class DebugController extends Controller
             'restart' => 'Restart ESP32',
         ];
 
+        $deviceKey = $request->user()->primaryDevice()->device_key;
         $result = $dispatcher->dispatch(
             $request->user(),
             'system.'.$data['action'],
@@ -97,7 +101,8 @@ class DebugController extends Controller
                 'log_id' => isset($data['log_id']) ? (int) $data['log_id'] : null,
                 'source' => 'web-debug',
             ],
-            $data['target'] ?? null
+            $data['target'] ?? null,
+            $deviceKey
         );
 
         if (!$result['delivered']) {
@@ -119,29 +124,34 @@ class DebugController extends Controller
             'scenario' => ['required', 'string', 'in:normal_telemetry,soil_error,pump_timeout,dht_error,door_lockout'],
         ]);
 
-        $message = $ingestion->simulateScenario($data['scenario']);
+        $deviceKey = $request->user()->primaryDevice()->device_key;
+        $message = $ingestion->simulateScenario($data['scenario'], $deviceKey);
 
         return back()->with('success', $message);
     }
 
     public function export(Request $request, DiagnosticsService $diagnostics): Response
     {
-        $latest = SensorReading::latest('recorded_at')->first();
+        $user = $request->user();
+        $deviceKeys = $user->ownedDeviceKeys();
+
+        $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
         $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
-        $openErrors = DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
-        $openWarnings = DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count();
+        $openErrors = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
+        $openWarnings = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count();
 
         $report = [
             'exported_at' => now()->toIso8601String(),
             'app' => config('app.name'),
+            'devices' => $deviceKeys,
             'esp32_online' => (bool) $online,
             'transport_mode' => config('services.device.transport', 'hybrid'),
             'health' => $diagnostics->healthReport($latest, (bool) $online, $openErrors, $openWarnings),
             'mqtt_broker' => $diagnostics->probeMqttBroker(),
             'latest_telemetry' => $latest,
-            'automation_rules' => $request->user()->automationRules()->orderBy('id')->get(),
-            'recent_logs' => DeviceLog::latest('occurred_at')->limit(50)->get(),
-            'recent_commands' => $request->user()->commands()->latest()->limit(30)->get(),
+            'automation_rules' => $user->automationRules()->orderBy('id')->get(),
+            'recent_logs' => DeviceLog::whereIn('device_key', $deviceKeys)->latest('occurred_at')->limit(50)->get(),
+            'recent_commands' => $user->commands()->latest()->limit(30)->get(),
         ];
 
         $filename = 'smarthome-diagnostics-'.now()->format('Ymd-His').'.json';
@@ -154,6 +164,8 @@ class DebugController extends Controller
 
     public function resolve(Request $request, DeviceLog $log): RedirectResponse
     {
+        abort_unless(in_array($log->device_key, $request->user()->ownedDeviceKeys(), true), 404);
+
         $data = $request->validate([
             'reopen' => ['nullable', 'boolean'],
             'resolution_note' => ['nullable', 'string', 'max:255'],
@@ -178,9 +190,11 @@ class DebugController extends Controller
         return back()->with('success', 'Log '.$log->code.' ditandai selesai.');
     }
 
-    public function clearResolved(): RedirectResponse
+    public function clearResolved(Request $request): RedirectResponse
     {
-        $deleted = DeviceLog::whereNotNull('resolved_at')->delete();
+        $deleted = DeviceLog::whereIn('device_key', $request->user()->ownedDeviceKeys())
+            ->whereNotNull('resolved_at')
+            ->delete();
 
         if ($deleted === 0) {
             return back()->with('warning', 'Tidak ada log selesai untuk dibersihkan.');

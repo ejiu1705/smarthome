@@ -5,7 +5,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#132238"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="icon" type="image/svg+xml" href="{{ asset('assets/icon.svg') }}?v=9"><link rel="icon" href="{{ asset('favicon.ico') }}?v=9" sizes="any"><link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title', 'Dashboard') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=10">
     @stack('head')
 </head>
 <body class="app-body" data-sw-url="{{ asset('sw.js') }}">
@@ -16,7 +16,7 @@
         <a class="brand brand-small" href="{{ route('dashboard') }}" translate="no"><x-brand-mark /><span>smarthome<span class="brand-dot">.</span></span></a>
         <div class="topbar-right">
             <a class="icon-button" href="{{ route('activity') }}" aria-label="Riwayat aktivitas" title="Riwayat aktivitas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-7 4 14 2-7h5"/></svg></a>
-            <a href="{{ route('profile') }}" class="avatar avatar-top" aria-label="Profil akun">@if(auth()->user()->avatar)<img src="{{ asset('storage/'.auth()->user()->avatar) }}" alt="Foto profil" width="36" height="36">@else{{ strtoupper(substr(auth()->user()->name,0,1)) }}@endif</a>
+            <a href="{{ route('profile') }}" class="avatar avatar-top" aria-label="Profil akun">@if(auth()->user()->avatarUrl())<img src="{{ auth()->user()->avatarUrl() }}" alt="Foto profil" width="36" height="36">@else{{ strtoupper(substr(auth()->user()->name,0,1)) }}@endif</a>
         </div>
     </header>
     <main id="main-content" class="app-content">
@@ -34,12 +34,13 @@
         <a href="{{ route('profile') }}" class="nav-item {{ request()->routeIs('profile') ? 'active' : '' }}" @if(request()->routeIs('profile')) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></a>
     </nav>
 </div>
+<div id="liveToast" class="live-toast" role="status" aria-live="polite" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_svg.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=9" defer></script>
-<script src="{{ asset('assets/app.js') }}?v=9" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=10" defer></script>
+<script src="{{ asset('assets/app.js') }}?v=10" defer></script>
 @stack('scripts')
 </body></html>

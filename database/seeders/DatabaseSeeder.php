@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\AutomationRule;
+use App\Models\Device;
 use App\Models\SensorReading;
 use App\Models\SmartLamp;
 use App\Models\User;
@@ -22,6 +23,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        Device::ensureDefaultForUser($user);
         AutomationRule::ensureDefaultsForUser($user);
         SmartLamp::ensureDefaultsForUser($user);
 

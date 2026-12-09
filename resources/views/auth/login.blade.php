@@ -14,6 +14,10 @@
     <div class="auth-card">
         <h2>Masuk ke akun</h2>
 
+        @if(session('status'))
+            <div class="flash flash-success" role="status"><span>{{ session('status') }}</span></div>
+        @endif
+
         @if($errors->any())
             <div class="flash flash-error" role="alert">
                 <div>
@@ -29,7 +33,10 @@
                 <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required autocomplete="email" spellcheck="false">
             </label>
             <label>
-                Password
+                <span class="label-between">
+                    <span>Password</span>
+                    <a class="forgot-link" href="{{ route('password.request') }}">Lupa password?</a>
+                </span>
                 <div class="password-wrap">
                     <input type="password" id="loginPassword" name="password" placeholder="Masukkan password" required autocomplete="current-password">
                     <button type="button" class="show-password" data-toggle-password="loginPassword">Lihat</button>
@@ -42,7 +49,9 @@
             <button class="button button-primary button-full button-large" type="submit">Masuk</button>
         </form>
 
-        <div class="auth-switch">Belum punya akun? <a href="{{ route('register') }}">Buat akun</a></div>
+        @if(config('services.device.allow_registration', true))
+            <div class="auth-switch">Belum punya akun? <a href="{{ route('register') }}">Buat akun</a></div>
+        @endif
 
         <div class="demo-note">
             <b>Akun demo</b>

@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>SmartHome · Rumah dalam kendali</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=10">
 </head>
 <body class="landing-body">
 <a class="skip-link" href="#main-content">Loncat ke konten utama</a>
@@ -172,6 +172,6 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=9" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=10" defer></script>
 </body>
 </html>

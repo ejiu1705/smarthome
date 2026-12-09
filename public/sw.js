@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smarthome-static-v9';
+const CACHE_NAME = 'smarthome-static-v10';
 const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = [
   '/assets/app.css',

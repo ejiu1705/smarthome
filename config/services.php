@@ -19,5 +19,11 @@ return [
         'token' => env('IOT_DEVICE_TOKEN'),
         'transport' => env('IOT_COMMAND_TRANSPORT', 'hybrid'), // hybrid | http | mqtt_only
         'online_ttl' => (int) env('DEVICE_ONLINE_TTL', 90),
+        'allow_registration' => filter_var(env('ALLOW_REGISTRATION', true), FILTER_VALIDATE_BOOLEAN),
+        'retention_telemetry_days' => (int) env('RETENTION_TELEMETRY_DAYS', 14),
+        'retention_logs_days' => (int) env('RETENTION_LOGS_DAYS', 30),
+    ],
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
     ],
 ];

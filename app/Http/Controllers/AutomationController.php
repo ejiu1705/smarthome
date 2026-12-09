@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AutomationRule;
+use App\Models\SmartLamp;
 use App\Services\CommandDispatchService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -11,10 +12,15 @@ class AutomationController extends Controller
 {
     public function index(Request $request): View
     {
-        AutomationRule::ensureDefaultsForUser($request->user());
-        $rules = $request->user()->automationRules()->orderBy('id')->get();
+        $user = $request->user();
+        AutomationRule::ensureDefaultsForUser($user);
+        SmartLamp::ensureDefaultsForUser($user);
 
-        return view('pages.automation', compact('rules'));
+        $rules = $user->automationRules()->orderBy('id')->get();
+        $schedules = $user->schedules()->with('lamp')->orderBy('run_time')->get();
+        $lamps = $user->lamps()->orderBy('id')->get();
+
+        return view('pages.automation', compact('rules', 'schedules', 'lamps'));
     }
 
     public function update(Request $request, AutomationRule $rule, CommandDispatchService $dispatcher)
@@ -41,6 +47,7 @@ class AutomationController extends Controller
 
         $rule->update(['enabled' => (bool) $data['enabled'], 'config' => $config]);
 
+        $deviceKey = $request->user()->primaryDevice()->device_key;
         $result = $dispatcher->dispatch(
             $request->user(),
             'automation.'.$rule->rule_key,
@@ -52,7 +59,8 @@ class AutomationController extends Controller
                 'config' => $config,
                 'source' => 'web-automation',
             ],
-            $data['enabled'] ? 'enabled' : 'disabled'
+            $data['enabled'] ? 'enabled' : 'disabled',
+            $deviceKey
         );
 
         if (!$result['delivered']) {
