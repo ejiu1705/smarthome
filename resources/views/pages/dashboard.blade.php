@@ -13,7 +13,7 @@
     <div class="overview-title-row">
       <x-brand-mark variant="emblem" />
       <div class="overview-title">{{ $primaryDevice->name }}</div>
-      <span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span>
+      <span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}?v=12" aria-hidden="true"></span>
     </div>
     <span id="connectionBadge" class="status-pill {{ $online ? 'status-online':'status-offline' }}">
       <i></i><span>{{ $online ? 'Online':'Offline' }}</span>
@@ -190,7 +190,7 @@
       </div>
     @empty
       <div class="empty-inline">
-        <span class="lottie-slot lottie-md" data-lottie-src="{{ asset('assets/lottie/check-ok.json') }}" data-lottie-loop="false" aria-hidden="true"></span>
+        <span class="lottie-slot lottie-md" data-lottie-src="{{ asset('assets/lottie/check-ok.json') }}?v=12" data-lottie-loop="false" aria-hidden="true"></span>
         <div><b>Semua normal</b><p>Tidak ada error aktif.</p></div>
       </div>
     @endforelse

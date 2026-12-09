@@ -1,5 +1,5 @@
-const CACHE_NAME = 'smarthome-static-v11';
-const CDN_CACHE = 'smarthome-cdn-v11';
+const CACHE_NAME = 'smarthome-static-v12';
+const CDN_CACHE = 'smarthome-cdn-v12';
 const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = [
   '/assets/app.css',

@@ -46,7 +46,7 @@
             <div class="phone-screen">
                 <div class="mock-top"><span>09:41</span><span>5G</span></div>
                 <div class="mock-name">SmartHome</div>
-                <div class="mock-status"><span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span> Online</div>
+                <div class="mock-status"><span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}?v=12" aria-hidden="true"></span> Online</div>
                 <div class="mock-weather">
                     <div>
                         <small>Suhu</small>
