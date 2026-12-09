@@ -5,6 +5,8 @@
 !.env.example
 vendor
 node_modules
+android
+android-web
 tests
 phpunit.xml
 .phpunit.cache

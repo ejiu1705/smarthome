@@ -5,6 +5,7 @@
 /.env.production
 /auth.json
 /node_modules
+/android
 /public/build
 /public/hot
 /public/storage
