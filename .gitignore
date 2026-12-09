@@ -6,6 +6,7 @@
 /auth.json
 /node_modules
 /android
+/.idea
 /public/build
 /public/hot
 /public/storage
