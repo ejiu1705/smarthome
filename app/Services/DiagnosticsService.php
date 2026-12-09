@@ -275,6 +275,17 @@ class DiagnosticsService
         $cfg = config('services.smarthome_mqtt');
         $host = (string) ($cfg['host'] ?? '127.0.0.1');
         $port = (int) ($cfg['port'] ?? 1883);
+
+        if ((string) config('services.device.transport', 'hybrid') === 'http') {
+            return [
+                'reachable' => false,
+                'host' => $host,
+                'port' => $port,
+                'latency_ms' => null,
+                'error' => 'Mode HTTP Remote aktif',
+            ];
+        }
+
         $start = microtime(true);
 
         $socket = @fsockopen($host, $port, $errno, $errstr, 0.25);

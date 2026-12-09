@@ -20,8 +20,9 @@ class DebugController extends Controller
     {
         $query = DeviceLog::query()->with('resolver');
 
-        if ($request->filled('level')) {
-            $query->where('level', $request->string('level')->toString());
+        $level = $request->string('level')->toString();
+        if (in_array($level, ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'], true)) {
+            $query->where('level', $level);
         }
 
         $status = $request->string('status')->toString();
@@ -33,7 +34,8 @@ class DebugController extends Controller
 
         if ($request->filled('q')) {
             $op = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $term = '%'.$request->string('q')->toString().'%';
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $request->string('q')->toString());
+            $term = '%'.$escaped.'%';
             $query->where(fn ($q) => $q->where('code', $op, $term)->orWhere('message', $op, $term)->orWhere('module', $op, $term));
         }
 

@@ -39,6 +39,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Re-enable submit buttons when returning via browser/Android back cache (bfcache)
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('button[aria-busy="true"]').forEach((btn) => {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      if (btn.dataset.originalText) {
+        btn.textContent = btn.dataset.originalText;
+        delete btn.dataset.originalText;
+      }
+    });
+  });
+
   // Confirmations + double-submit loading feedback on POST/PATCH/DELETE forms
   document.querySelectorAll('form').forEach((form) => {
     form.addEventListener('submit', (event) => {
@@ -131,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const countEl = document.getElementById('trendPointCount');
-    if (countEl) countEl.textContent = `${trendData.length} titik data tersimpan`;
+    if (countEl) countEl.textContent = `${trendData.length} titik`;
 
     const rangeEl = document.getElementById('trendTimeRange');
     if (rangeEl && trendData.length >= 2) {
@@ -159,6 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const statusBadge = document.getElementById('connectionBadge');
 
+    let pollTimer = null;
+
     async function refreshDashboard() {
       if (document.hidden) return;
       try {
@@ -166,6 +180,10 @@ document.addEventListener('DOMContentLoaded', () => {
           headers: { Accept: 'application/json' },
           credentials: 'same-origin',
         });
+        if (response.status === 401 || response.status === 419 || response.redirected) {
+          if (pollTimer) window.clearInterval(pollTimer);
+          return;
+        }
         if (!response.ok) return;
         const data = await response.json();
         const r = data.reading || {};
@@ -173,12 +191,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (statusBadge) {
           statusBadge.className = `status-pill ${data.online ? 'status-online' : 'status-offline'}`;
           const span = statusBadge.querySelector('span');
-          if (span) span.textContent = data.online ? 'Online' : 'Menunggu koneksi';
+          if (span) span.textContent = data.online ? 'Online' : 'Offline';
         }
         if (data.health) {
           setText('healthScore', `${data.health.score}% · ${data.health.label}`);
           if (data.health.wifi_rssi !== null && data.health.wifi_rssi !== undefined) {
-            setText('wifiSignal', `${data.health.wifi_rssi} dBm · ${data.health.wifi_label}`);
+            setText('wifiSignal', `${data.health.wifi_rssi} dBm`);
           }
         }
         if (data.last_seen) {
@@ -194,6 +212,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (typeof data.lamps_on_count === 'number' && typeof data.lamps_total === 'number') {
           setText('lampsSummary', `${data.lamps_on_count} / ${data.lamps_total}`);
+        }
+        if (Array.isArray(data.lamps)) {
+          data.lamps.forEach((lamp) => {
+            const chip = document.querySelector(`.quick-lamp-chip[data-lamp-key="${CSS.escape(lamp.lamp_key)}"]`);
+            if (!chip) return;
+            chip.classList.toggle('is-on', Boolean(lamp.is_on));
+            const label = chip.querySelector('small');
+            if (label) label.textContent = lamp.is_on ? 'ON' : 'OFF';
+            const stateInput = chip.closest('form')?.querySelector('input[name="state"]');
+            if (stateInput) stateInput.value = lamp.is_on ? 'off' : 'on';
+          });
         }
 
         setText('temperatureValue', r.temperature_c);
@@ -222,6 +251,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    window.setInterval(refreshDashboard, 5000);
+    pollTimer = window.setInterval(refreshDashboard, 5000);
   }
 });

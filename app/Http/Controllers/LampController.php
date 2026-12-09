@@ -109,9 +109,15 @@ class LampController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'room' => ['required', 'string', 'max:60'],
-            'gpio_pin' => ['required', 'integer', Rule::in($safePins)],
+            'gpio_pin' => [
+                'required',
+                'integer',
+                Rule::in($safePins),
+                Rule::unique('smart_lamps', 'gpio_pin')->where('user_id', $request->user()->id),
+            ],
         ], [
             'gpio_pin.in' => 'Pilih pin GPIO output ESP32 yang aman (hindari pin flash 6–11 dan input-only 34–39).',
+            'gpio_pin.unique' => 'Pin GPIO tersebut sudah digunakan oleh lampu lain. Pilih pin GPIO yang berbeda.',
         ]);
 
         $slug = Str::slug($data['name'], '_');

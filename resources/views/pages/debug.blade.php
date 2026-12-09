@@ -87,7 +87,7 @@
       <option value="open" @selected(request('status')==='open')>Aktif</option>
       <option value="resolved" @selected(request('status')==='resolved')>Selesai</option>
     </select>
-    <button class="button button-dark button-small">Filter</button>
+    <button type="submit" class="button button-dark button-small">Filter</button>
   </form>
 
   @if($counts['resolved'] > 0)

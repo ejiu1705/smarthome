@@ -74,12 +74,20 @@ class ManualLampAndAndroidTest extends TestCase
             ->assertSessionHas('success');
         $this->assertSame(0, $user->lamps()->where('is_on', true)->count());
 
-        // 4. Add custom lamp on safe GPIO 23, reject unsafe flash GPIO 6
+        // 4. Add custom lamp on safe GPIO 23, reject unsafe flash GPIO 6 and duplicate GPIO 2
         $this->actingAs($user)
             ->post(route('devices.lamps.store'), [
                 'name' => 'Lampu Dapur',
                 'room' => 'Indoor',
                 'gpio_pin' => 6,
+            ])
+            ->assertSessionHasErrors('gpio_pin');
+
+        $this->actingAs($user)
+            ->post(route('devices.lamps.store'), [
+                'name' => 'Lampu Duplikat',
+                'room' => 'Indoor',
+                'gpio_pin' => 2,
             ])
             ->assertSessionHasErrors('gpio_pin');
 

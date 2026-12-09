@@ -5,7 +5,8 @@
   "server": {
     "url": "https://smarthome-fawn.vercel.app",
     "cleartext": false,
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "errorPath": "index.html"
   },
   "android": {
     "allowMixedContent": false,

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DeviceCommand;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -109,38 +110,50 @@ class CommandDispatchService
     {
         $limit = max(1, min(20, $limit));
 
-        // Only deliver recent queued commands (last 10 minutes) so stale commands don't fire unexpectedly after long power loss.
-        $commands = DeviceCommand::where('device_key', $deviceKey)
-            ->where('status', 'queued')
-            ->where('created_at', '>=', now()->subMinutes(10))
-            ->orderBy('id')
-            ->limit($limit)
-            ->get();
+        return DB::transaction(function () use ($deviceKey, $limit): array {
+            // Only deliver recent queued commands (last 10 minutes) so stale commands don't fire unexpectedly after long power loss.
+            $commands = DeviceCommand::where('device_key', $deviceKey)
+                ->where('status', 'queued')
+                ->where('created_at', '>=', now()->subMinutes(10))
+                ->orderBy('id')
+                ->limit($limit)
+                ->get();
 
-        $out = [];
-        foreach ($commands as $cmd) {
-            $cmd->update([
-                'status' => 'published',
-                'published_at' => now(),
-                'payload' => ($cmd->payload ?? []) + ['delivered_via' => 'http_poll'],
-            ]);
-            $payload = is_array($cmd->payload) ? $cmd->payload : [];
-            $out[] = [
-                'request_id' => $cmd->request_id,
-                'device_id' => $cmd->device_key,
-                'device' => $payload['device'] ?? explode('.', $cmd->action)[0],
-                'action' => $payload['action'] ?? (explode('.', $cmd->action)[1] ?? $cmd->action),
-                'target' => $payload['target'] ?? null,
-                'pin' => $payload['pin'] ?? null,
-                'pins' => $payload['pins'] ?? null,
-                'value' => $payload['value'] ?? $cmd->value,
-                'rule' => $payload['rule'] ?? null,
-                'enabled' => $payload['enabled'] ?? null,
-                'config' => $payload['config'] ?? null,
-                'issued_at' => $payload['issued_at'] ?? $cmd->created_at?->toIso8601String(),
-            ];
-        }
+            $out = [];
+            foreach ($commands as $cmd) {
+                $payload = is_array($cmd->payload) ? $cmd->payload : [];
+                $updatedPayload = $payload + ['delivered_via' => 'http_poll'];
 
-        return $out;
+                // Atomic conditional claim prevents duplicate execution on concurrent polls
+                $claimed = DeviceCommand::whereKey($cmd->id)
+                    ->where('status', 'queued')
+                    ->update([
+                        'status' => 'published',
+                        'published_at' => now(),
+                        'payload' => json_encode($updatedPayload),
+                    ]);
+
+                if ($claimed !== 1) {
+                    continue;
+                }
+
+                $out[] = [
+                    'request_id' => $cmd->request_id,
+                    'device_id' => $cmd->device_key,
+                    'device' => $payload['device'] ?? explode('.', $cmd->action)[0],
+                    'action' => $payload['action'] ?? (explode('.', $cmd->action)[1] ?? $cmd->action),
+                    'target' => $payload['target'] ?? null,
+                    'pin' => $payload['pin'] ?? null,
+                    'pins' => $payload['pins'] ?? null,
+                    'value' => $payload['value'] ?? $cmd->value,
+                    'rule' => $payload['rule'] ?? null,
+                    'enabled' => $payload['enabled'] ?? null,
+                    'config' => $payload['config'] ?? null,
+                    'issued_at' => $payload['issued_at'] ?? $cmd->created_at?->toIso8601String(),
+                ];
+            }
+
+            return $out;
+        });
     }
 }

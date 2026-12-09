@@ -115,7 +115,7 @@ class DeviceIngestionController extends Controller
         ]);
 
         $lamps = SmartLamp::orderBy('updated_at')->orderBy('id')->get()->mapWithKeys(fn ($lamp) => [
-            $lamp->lamp_key => [
+            (string) $lamp->gpio_pin => [
                 'lamp_key' => $lamp->lamp_key,
                 'name' => $lamp->name,
                 'gpio_pin' => $lamp->gpio_pin,

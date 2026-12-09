@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=8">
 </head>
 <body class="auth-body">
     <div class="auth-layout">
@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-    <script src="{{ asset('assets/motion.js') }}?v=7" defer></script>
-    <script src="{{ asset('assets/app.js') }}?v=7" defer></script>
+    <script src="{{ asset('assets/motion.js') }}?v=8" defer></script>
+    <script src="{{ asset('assets/app.js') }}?v=8" defer></script>
 </body>
 </html>

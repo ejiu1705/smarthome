@@ -79,11 +79,19 @@
           <option value="Outdoor">Outdoor</option>
         </select>
       </label>
+      @php
+        $usedPins = $lamps->pluck('gpio_pin')->all();
+        $safePins = [2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33];
+        $firstFreePin = collect($safePins)->first(fn ($p) => !in_array($p, $usedPins, true));
+      @endphp
       <label>
         Pin GPIO ESP32
         <select name="gpio_pin">
-          @foreach([2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33] as $pin)
-            <option value="{{ $pin }}">GPIO {{ $pin }}</option>
+          @foreach($safePins as $pin)
+            @php $inUse = in_array($pin, $usedPins, true); @endphp
+            <option value="{{ $pin }}" @disabled($inUse) @selected($pin === $firstFreePin)>
+              GPIO {{ $pin }}{{ $inUse ? ' (terpakai)' : '' }}
+            </option>
           @endforeach
         </select>
       </label>
@@ -116,7 +124,7 @@
       </form>
     </div>
     <div class="control-meta">
-      <span>Jarak</span><b>{{ $latest?->distance_cm ? $latest->distance_cm.' cm' : '—' }}</b>
+      <span>Jarak</span><b>{{ $latest?->distance_cm !== null ? $latest->distance_cm.' cm' : '—' }}</b>
       <span>Gerakan</span><b>{{ $latest?->motion_detected ? 'Ada' : 'Tidak ada' }}</b>
       <span>Lockout</span><b>{{ ($latest?->payload['door_lockout'] ?? false) ? 'Aktif' : 'Normal' }}</b>
     </div>
@@ -179,7 +187,7 @@
   <div class="mode-select-grid">
     <form method="POST" action="{{ route('devices.command') }}">
       @csrf<input type="hidden" name="device" value="watering_mode"><input type="hidden" name="action" value="auto">
-      <button class="mode-choice {{ strtoupper($latest?->watering_mode ?? 'AUTO')==='AUTO' ? 'selected' : '' }}">
+      <button type="submit" class="mode-choice {{ strtoupper($latest?->watering_mode ?? 'AUTO')==='AUTO' ? 'selected' : '' }}" aria-pressed="{{ strtoupper($latest?->watering_mode ?? 'AUTO')==='AUTO' ? 'true' : 'false' }}">
         <span class="mode-choice-icon"><x-icon name="clock" /></span>
         <b>Otomatis</b>
         <small>Berjalan sesuai ambang tanah.</small>
@@ -187,7 +195,7 @@
     </form>
     <form method="POST" action="{{ route('devices.command') }}">
       @csrf<input type="hidden" name="device" value="watering_mode"><input type="hidden" name="action" value="manual">
-      <button class="mode-choice {{ strtoupper($latest?->watering_mode ?? 'AUTO')==='MANUAL' ? 'selected' : '' }}">
+      <button type="submit" class="mode-choice {{ strtoupper($latest?->watering_mode ?? 'AUTO')==='MANUAL' ? 'selected' : '' }}" aria-pressed="{{ strtoupper($latest?->watering_mode ?? 'AUTO')==='MANUAL' ? 'true' : 'false' }}">
         <span class="mode-choice-icon"><x-icon name="sliders" /></span>
         <b>Manual</b>
         <small>Kontrol pompa penuh dari web.</small>

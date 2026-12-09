@@ -43,11 +43,17 @@ class ProfileController extends Controller
             $user->avatar = $file->storeAs('avatars', $safeName, 'public');
         }
 
+        $passwordChanged = false;
         if (!empty($data['new_password'])) {
             $user->password = $data['new_password'];
+            $passwordChanged = true;
         }
 
         $user->save();
+
+        if ($passwordChanged) {
+            $request->session()->regenerate();
+        }
 
         return back()->with('success', 'Profil berhasil diperbarui.');
     }

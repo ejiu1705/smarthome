@@ -56,7 +56,7 @@ class DashboardController extends Controller
         $openErrorCount = DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
         $openWarningCount = DeviceLog::whereNull('resolved_at')->where('level', 'warning')->count();
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrorCount, $openWarningCount);
-        $lamps = $request->user()->lamps()->get(['lamp_key', 'is_on']);
+        $lamps = $request->user()->lamps()->orderBy('id')->get(['id', 'lamp_key', 'is_on']);
 
         return response()->json([
             'online' => (bool) $online,
@@ -66,6 +66,7 @@ class DashboardController extends Controller
             'open_error_count' => $openErrorCount,
             'lamps_on_count' => $lamps->where('is_on', true)->count(),
             'lamps_total' => $lamps->count(),
+            'lamps' => $lamps->map(fn ($l) => ['id' => $l->id, 'lamp_key' => $l->lamp_key, 'is_on' => (bool) $l->is_on])->values(),
             'trend' => $trend,
             'recent_errors' => DeviceLog::whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->latest('occurred_at')->limit(3)->get(),
         ]);

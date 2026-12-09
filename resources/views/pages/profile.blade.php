@@ -44,15 +44,15 @@
             </label>
             <label>
                 Nama lengkap
-                <input name="name" value="{{ old('name', auth()->user()->name) }}" required maxlength="100">
+                <input name="name" value="{{ old('name', auth()->user()->name) }}" required maxlength="100" autocomplete="name">
             </label>
             <label>
                 Email
-                <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}" required spellcheck="false">
+                <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}" required spellcheck="false" autocomplete="email">
             </label>
             <label>
                 Nomor HP
-                <input name="phone" value="{{ old('phone', auth()->user()->phone) }}" placeholder="08xxxxxxxxxx">
+                <input name="phone" value="{{ old('phone', auth()->user()->phone) }}" placeholder="08xxxxxxxxxx" autocomplete="tel">
             </label>
 
             <div class="form-divider"></div>

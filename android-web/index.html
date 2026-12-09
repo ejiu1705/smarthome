@@ -6,16 +6,52 @@
   <meta name="theme-color" content="#132238">
   <title>SmartHome</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#132238;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:24px}
-    .mark{width:64px;height:64px;margin:0 auto 16px;border-radius:18px;background:#b4ebc9;color:#123b2a;display:grid;place-items:center;font-size:32px;font-weight:900}
-    p{color:#b6c7d2;font-size:14px;margin:6px 0 0}
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #132238;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      text-align: center;
+      padding: 28px;
+    }
+    .wrap { max-width: 340px; width: 100%; }
+    .mark {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      background: #b4ebc9;
+      color: #123b2a;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      font-weight: 900;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { color: #b6c7d2; font-size: 14px; margin: 0 0 22px; line-height: 1.55; }
+    .btn {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 12px;
+      background: #25865d;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
-  <div>
+  <div class="wrap">
     <div class="mark">S</div>
-    <strong>SmartHome</strong>
-    <p>Menghubungkan ke server…</p>
+    <h1>Tidak dapat terhubung</h1>
+    <p>Pastikan koneksi internet aktif untuk mengakses SmartHome dan mengontrol ESP32.</p>
+    <a class="btn" href="https://smarthome-fawn.vercel.app">Coba lagi</a>
   </div>
 </body>
 </html>

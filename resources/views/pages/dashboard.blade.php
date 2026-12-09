@@ -74,7 +74,7 @@
     <form method="POST" action="{{ route('devices.lamps.toggle', $lamp) }}">
       @csrf
       <input type="hidden" name="state" value="{{ $lamp->is_on ? 'off' : 'on' }}">
-      <button type="submit" class="quick-lamp-chip {{ $lamp->is_on ? 'is-on' : '' }}">
+      <button type="submit" class="quick-lamp-chip {{ $lamp->is_on ? 'is-on' : '' }}" data-lamp-key="{{ $lamp->lamp_key }}">
         <span class="lamp-dot"></span>
         <b>{{ $lamp->name }}</b>
         <small>{{ $lamp->is_on ? 'ON' : 'OFF' }}</small>
