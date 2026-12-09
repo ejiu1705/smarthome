@@ -2,7 +2,7 @@
 @section('title','Buat akun')
 @section('content')
 <aside class="auth-aside vanta-surface" data-vanta="net">
-    <a class="brand" href="{{ route('home') }}" translate="no"><span class="brand-mark">S</span><span>smarthome<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="{{ route('home') }}" translate="no"><x-brand-mark variant="mint" /><span>smarthome<span class="brand-dot">.</span></span></a>
     <div>
         <h1>Rumah lebih pintar,<br><span data-rough="underline" data-rough-color="#74cf9b">mulai sekarang</span>.</h1>
         <p>Satukan monitoring dan kontrol perangkat rumah Anda.</p>

@@ -8,12 +8,14 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/icon.svg') }}?v=9">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=9" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=9">
 </head>
 <body class="auth-body">
     <div class="auth-layout">
@@ -24,7 +26,7 @@
     <script src="https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-    <script src="{{ asset('assets/motion.js') }}?v=8" defer></script>
-    <script src="{{ asset('assets/app.js') }}?v=8" defer></script>
+    <script src="{{ asset('assets/motion.js') }}?v=9" defer></script>
+    <script src="{{ asset('assets/app.js') }}?v=9" defer></script>
 </body>
 </html>

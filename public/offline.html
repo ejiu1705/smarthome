@@ -28,17 +28,15 @@
       box-shadow: 0 14px 36px rgba(20, 42, 64, 0.08);
     }
     .mark {
-      width: 52px;
-      height: 52px;
+      width: 56px;
+      height: 56px;
       margin: 0 auto 16px;
       border-radius: 16px;
-      background: #b4ebc9;
-      color: #123b2a;
+      background: #132238;
       display: grid;
       place-items: center;
-      font-size: 26px;
-      font-weight: 900;
     }
+    .mark svg { width: 34px; height: 34px; display: block; }
     h1 { font-size: 20px; margin: 0 0 8px; }
     p { font-size: 14px; color: #667582; margin: 0 0 22px; line-height: 1.5; }
     a {
@@ -55,7 +53,7 @@
 </head>
 <body>
   <div class="card">
-    <div class="mark">S</div>
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#b4ebc9" fill-rule="evenodd" d="M 116 30 A 17 17 0 0 1 140 30 L 214 104 A 20 20 0 0 1 220 118 V 206 A 28 28 0 0 1 192 234 H 146 V 175 A 44 44 0 1 0 110 175 V 234 H 64 A 28 28 0 0 1 36 206 V 118 A 20 20 0 0 1 42 104 Z"/><circle cx="128" cy="134" r="21" fill="#ffffff"/></svg></div>
     <h1>Tidak ada koneksi</h1>
     <p>SmartHome memerlukan internet untuk membaca sensor dan mengirim perintah ke ESP32.</p>
     <a href="/dashboard">Coba lagi</a>

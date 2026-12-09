@@ -24,9 +24,14 @@ class LandingPageTest extends TestCase
             ->assertSee('lottie_svg.min.js')
             ->assertSee('data-vanta="net"', false)
             ->assertSee('data-rough="underline"', false)
+            ->assertSee('brand-mark-svg')
+            ->assertSee('assets/icon.svg')
+            ->assertSee('favicon.ico')
             ->assertSee('assets/lottie/iot-pulse.json')
             ->assertSee('assets/motion.js');
 
+        $this->assertFileExists(public_path('favicon.ico'));
+        $this->assertFileExists(public_path('assets/brand/smarthome-symbol-color.svg'));
         $this->assertFileExists(public_path('assets/lottie/iot-pulse.json'));
         $this->assertFileExists(public_path('assets/lottie/check-ok.json'));
 

@@ -2,7 +2,7 @@
 @section('title','Masuk')
 @section('content')
 <aside class="auth-aside vanta-surface" data-vanta="net">
-    <a class="brand" href="{{ route('home') }}" translate="no"><span class="brand-mark">S</span><span>smarthome<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="{{ route('home') }}" translate="no"><x-brand-mark variant="mint" /><span>smarthome<span class="brand-dot">.</span></span></a>
     <div>
         <h1>Selamat datang<br><span data-rough="underline" data-rough-color="#74cf9b">kembali</span>.</h1>
         <p>Kendali rumah pintar ESP32 dalam satu tempat.</p>

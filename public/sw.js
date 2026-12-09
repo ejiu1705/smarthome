@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smarthome-static-v8';
+const CACHE_NAME = 'smarthome-static-v9';
 const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = [
   '/assets/app.css',
@@ -7,6 +7,7 @@ const STATIC_ASSETS = [
   '/assets/lottie/iot-pulse.json',
   '/assets/lottie/check-ok.json',
   '/manifest.webmanifest',
+  '/favicon.ico',
   '/assets/icon.svg',
   '/assets/icons/icon-192.png',
   '/assets/icons/icon-512.png',

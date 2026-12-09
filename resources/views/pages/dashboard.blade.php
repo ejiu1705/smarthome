@@ -11,8 +11,9 @@
 <section class="overview-card">
   <div class="overview-top">
     <div class="overview-title-row">
-      <span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span>
+      <x-brand-mark variant="emblem" />
       <div class="overview-title">ESP32 SmartHome</div>
+      <span class="lottie-slot lottie-sm" data-lottie-src="{{ asset('assets/lottie/iot-pulse.json') }}" aria-hidden="true"></span>
     </div>
     <span id="connectionBadge" class="status-pill {{ $online ? 'status-online':'status-offline' }}">
       <i></i><span>{{ $online ? 'Online':'Offline' }}</span>

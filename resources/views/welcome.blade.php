@@ -7,17 +7,19 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="description" content="SmartHome Control — Kendali rumah pintar ESP32 mobile-first.">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/icon.svg') }}?v=9">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=9" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icons/icon-192.png') }}?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>SmartHome · Rumah dalam kendali</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=9">
 </head>
 <body class="landing-body">
 <a class="skip-link" href="#main-content">Loncat ke konten utama</a>
 <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
 <header class="landing-nav">
     <div class="landing-nav-inner">
-        <a class="brand" href="{{ route('home') }}" translate="no"><span class="brand-mark">S</span><span>smarthome<span class="brand-dot">.</span></span></a>
+        <a class="brand" href="{{ route('home') }}" translate="no"><x-brand-mark /><span>smarthome<span class="brand-dot">.</span></span></a>
         <nav class="landing-links" aria-label="Navigasi utama">
             <a class="nav-anchor" href="#fitur">Fitur</a>
             <a class="nav-anchor" href="#cara-kerja">Cara kerja</a>
@@ -159,7 +161,7 @@
 </main>
 
 <footer class="landing-footer">
-    <a class="brand" href="{{ route('home') }}" translate="no"><span class="brand-mark">S</span><span>smarthome<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="{{ route('home') }}" translate="no"><x-brand-mark /><span>smarthome<span class="brand-dot">.</span></span></a>
     <span>© {{ date('Y') }} SmartHome</span>
 </footer>
 
@@ -170,6 +172,6 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=8" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=9" defer></script>
 </body>
 </html>
