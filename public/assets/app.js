@@ -141,7 +141,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       try {
-        const res = await fetch(form.action, {
+        const endpoint = form.getAttribute('action') || window.location.href;
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: {
             Accept: 'application/json',
@@ -169,7 +170,13 @@ document.addEventListener('DOMContentLoaded', () => {
             applyLampCardState(el.dataset.lampCard, data.all_state);
           });
         } else if (form.hasAttribute('data-async-command') && data.ok) {
-          if (data.device === 'watering_mode') {
+          if (data.device === 'door') {
+            const el = document.getElementById('deviceDoorState');
+            if (el) el.textContent = data.action === 'open' ? 'Terbuka' : 'Terkunci';
+          } else if (data.device === 'pump') {
+            const el = document.getElementById('devicePumpState');
+            if (el) el.textContent = data.action === 'on' ? 'Menyala' : 'Mati';
+          } else if (data.device === 'watering_mode') {
             document.querySelectorAll('.mode-choice').forEach((btn) => {
               const btnAction = btn.closest('form')?.querySelector('input[name="action"]')?.value;
               const active = btnAction === data.action;

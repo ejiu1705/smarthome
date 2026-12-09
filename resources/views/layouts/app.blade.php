@@ -37,6 +37,6 @@
 </div>
 <div id="liveToast" class="live-toast" role="status" aria-live="polite" hidden></div>
 @stack('scripts')
-<script src="{{ asset('assets/motion.js') }}?v=11" defer></script>
-<script src="{{ asset('assets/app.js') }}?v=11" defer></script>
+<script src="{{ asset('assets/motion.js') }}?v=13" defer></script>
+<script src="{{ asset('assets/app.js') }}?v=13" defer></script>
 </body></html>
