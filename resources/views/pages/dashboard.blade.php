@@ -3,12 +3,12 @@
 @section('content')
 <div class="page-heading">
   <div>
-    <h1>Halo, {{ explode(' ', auth()->user()->name)[0] }}.</h1>
+    <h1>Halo, <span data-rough="underline" data-rough-color="#25865d">{{ explode(' ', auth()->user()->name)[0] }}</span>.</h1>
   </div>
   <div class="date-chip"><span class="date-dot"></span>{{ now()->timezone(config('app.display_timezone', 'Asia/Jakarta'))->translatedFormat('D, d M Y') }}</div>
 </div>
 
-<section class="overview-card">
+<section class="overview-card vanta-surface" data-vanta="net">
   <div class="overview-top">
     <div class="overview-title-row">
       <x-brand-mark variant="emblem" />
@@ -217,5 +217,6 @@
 </div>
 @endsection
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_svg.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js" defer></script>
 @endpush

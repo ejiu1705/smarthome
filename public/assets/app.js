@@ -114,6 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btn.textContent = isOn ? 'Matikan' : 'Nyalakan';
         }
       }
+      if (window.gsap) window.gsap.fromTo(card, { scale: 0.97 }, { scale: 1, duration: 0.24, ease: 'back.out(2)' });
     }
     const chip = document.querySelector(`.quick-lamp-chip[data-lamp-key="${CSS.escape(lampKey)}"]`);
     if (chip) {
@@ -122,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (label) label.textContent = isOn ? 'ON' : 'OFF';
       const stateInput = chip.closest('form')?.querySelector('input[name="state"]');
       if (stateInput) stateInput.value = isOn ? 'off' : 'on';
+      if (window.gsap) window.gsap.fromTo(chip, { scale: 0.95 }, { scale: 1, duration: 0.22, ease: 'back.out(2)' });
     }
   };
 

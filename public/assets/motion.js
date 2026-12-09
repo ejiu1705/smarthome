@@ -111,9 +111,9 @@
     initRoughNotation();
     const lottieInstances = initLottie();
 
-    // 1. Lenis Smooth Scroll synced with GSAP ticker (landing & auth only — keep native 120fps scroll inside mobile app)
+    // 1. Lenis Smooth Scroll synced with GSAP ticker
     let lenis = null;
-    if (hasLenis && !prefersReducedMotion && !document.body.classList.contains('app-body')) {
+    if (hasLenis && !prefersReducedMotion) {
       lenis = new window.Lenis({
         duration: 1.0,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -305,7 +305,7 @@
           gsap.from(heroBlocks, { y: 14, opacity: 0, stagger: 0.05, duration: 0.42, ease: 'power2.out', clearProps: 'transform' });
         }
 
-        const cardGroups = ['.lamp-card', '.quick-lamp-chip', '.sensor-card', '.device-summary', '.control-card', '.rule-card', '.debug-stats > div', '.diagnostic-card', '.history-card'];
+        const cardGroups = ['.lamp-card', '.quick-lamp-chip', '.sensor-card', '.device-summary', '.control-card', '.rule-card', '.schedule-card', '.debug-stats > div', '.diagnostic-card', '.history-card'];
         cardGroups.forEach((selector) => {
           const items = document.querySelectorAll(selector);
           if (!items.length) return;
