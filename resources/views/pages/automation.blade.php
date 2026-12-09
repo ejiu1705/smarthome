@@ -3,24 +3,8 @@
 @section('content')
 <div class="page-heading">
   <div>
-    <div class="eyebrow">SMART ROUTINES</div>
-    <h1>Otomasi rumah.</h1>
-    <p>Aturan berjalan di ESP32. Perubahan langsung disimpan dan disinkronkan via Hybrid MQTT/HTTP dengan pelacakan ACK.</p>
+    <h1>Otomasi.</h1>
   </div>
-  <span class="status-pill status-soft"><i></i>RULE ENGINE</span>
-</div>
-
-<div class="automation-hero">
-  <div>
-    <span class="automation-overline">SMART GARDEN &amp; SECURITY</span>
-    <h2>Biarkan rumah<br>mengurus rutinitas.</h2>
-    <p>Atur ambang kelembapan penyiraman, timer kunci pintu otomatis, dan batas durasi aman pompa dari satu tempat.</p>
-  </div>
-  <div class="automation-orbit"><x-icon name="sliders" class="orbit-svg" /></div>
-</div>
-
-<div class="section-title-row">
-  <div><h2>Aturan otomatis</h2><p>Sesuaikan parameter dan aktif/nonaktifkan setiap aturan.</p></div>
 </div>
 
 <div class="rules-list">
@@ -46,21 +30,21 @@
           @csrf
           @method('PATCH')
           @if($rule->rule_key === 'auto_watering')
-            <label>Ambang kelembapan tanah
+            <label>Ambang tanah
               <div class="range-wrap">
                 <input type="number" min="5" max="80" name="threshold" value="{{ $rule->config['soil_threshold'] ?? 35 }}">
                 <span>%</span>
               </div>
             </label>
           @elseif($rule->rule_key === 'door_auto_close')
-            <label>Tutup otomatis setelah
+            <label>Tutup otomatis
               <div class="range-wrap">
                 <input type="number" min="3" max="120" name="close_after_seconds" value="{{ $rule->config['close_after_seconds'] ?? 5 }}">
                 <span>detik</span>
               </div>
             </label>
           @elseif($rule->rule_key === 'pump_safety')
-            <label>Durasi maksimum pompa
+            <label>Durasi maks
               <div class="range-wrap">
                 <input type="number" min="5" max="300" name="max_runtime_seconds" value="{{ $rule->config['max_runtime_seconds'] ?? 15 }}">
                 <span>detik</span>
@@ -68,29 +52,20 @@
             </label>
           @endif
 
-          <label class="toggle-control" title="Aktifkan/Nonaktifkan aturan">
+          <label class="toggle-control" title="Aktifkan atau nonaktifkan aturan">
             <input type="hidden" name="enabled" value="0">
             <input type="checkbox" name="enabled" value="1" {{ $rule->enabled ? 'checked' : '' }}>
             <span class="toggle-ui"></span>
           </label>
-          <button class="button button-soft button-small" type="submit">Simpan &amp; Sync</button>
+          <button class="button button-soft button-small" type="submit">Simpan</button>
         </form>
       </div>
     </article>
   @empty
     <div class="empty-state">
       <div class="empty-icon"><x-icon name="sliders" /></div>
-      <h3>Belum ada aturan otomasi</h3>
-      <p>Muat ulang halaman untuk menginisialisasi aturan default secara otomatis.</p>
+      <h3>Belum ada aturan</h3>
     </div>
   @endforelse
-</div>
-
-<div class="safety-note">
-  <span><x-icon name="shield" /></span>
-  <div>
-    <b>Aturan keselamatan tidak boleh dimatikan tanpa pertimbangan</b>
-    <p>Untuk sistem nyata, firmware wajib memegang kendali safety timeout pompa dan validasi sensor, sekalipun dashboard atau broker sedang offline.</p>
-  </div>
 </div>
 @endsection

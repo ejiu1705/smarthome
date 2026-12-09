@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=5">
 </head>
 <body class="auth-body">
     <div class="auth-layout">
@@ -18,7 +18,7 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-    <script src="{{ asset('assets/motion.js') }}?v=4" defer></script>
-    <script src="{{ asset('assets/app.js') }}?v=4" defer></script>
+    <script src="{{ asset('assets/motion.js') }}?v=5" defer></script>
+    <script src="{{ asset('assets/app.js') }}?v=5" defer></script>
 </body>
 </html>

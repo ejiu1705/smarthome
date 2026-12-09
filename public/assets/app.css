@@ -560,7 +560,7 @@ code {
 
 .auth-main { padding: 48px 28px; display: flex; align-items: center; justify-content: center; }
 .auth-card { width: 100%; max-width: 440px; }
-.auth-card h2 { font-family: Manrope, sans-serif; font-size: 30px; letter-spacing: -1px; margin: 10px 0 6px; }
+.auth-card h2 { font-family: Manrope, sans-serif; font-size: 30px; letter-spacing: -1px; margin: 0 0 22px; }
 .auth-card > .muted { font-size: 14px; margin: 0 0 24px; }
 
 .form-stack { display: flex; flex-direction: column; gap: 15px; }
@@ -1236,14 +1236,15 @@ code {
 .recovery-btn {
   width: 100%;
   text-align: left;
-  border-radius: 13px;
-  padding: 13px 14px;
+  border-radius: 12px;
+  padding: 12px 14px;
   border: 1px solid #e1e9e2;
   background: #ffffff;
   color: var(--ink);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .recovery-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(24, 45, 35, 0.06); }

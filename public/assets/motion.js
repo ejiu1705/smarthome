@@ -129,13 +129,11 @@
       if (document.body.classList.contains('landing-body')) {
         const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         heroTl
-          .from('.hero-copy .eyebrow', { y: 16, opacity: 0, duration: 0.5 })
-          .from('.hero-copy h1', { y: 24, opacity: 0, duration: 0.65 }, '-=0.3')
-          .from('.hero-copy .hero-lead', { y: 18, opacity: 0, duration: 0.55 }, '-=0.4')
-          .from('.hero-copy .hero-actions > *', { y: 14, opacity: 0, stagger: 0.09, duration: 0.45 }, '-=0.32')
-          .from('.hero-copy .hero-proof', { y: 12, opacity: 0, duration: 0.45 }, '-=0.28')
-          .from('.phone-mock', { y: 36, opacity: 0, rotation: 8, scale: 0.95, duration: 0.8 }, '-=0.68')
-          .from('.float-card', { y: 18, opacity: 0, scale: 0.94, stagger: 0.12, duration: 0.5 }, '-=0.42');
+          .from('.hero-copy h1', { y: 24, opacity: 0, duration: 0.65 })
+          .from('.hero-copy .hero-lead', { y: 18, opacity: 0, duration: 0.52 }, '-=0.38')
+          .from('.hero-copy .hero-actions > *', { y: 14, opacity: 0, stagger: 0.09, duration: 0.44 }, '-=0.32')
+          .from('.phone-mock', { y: 34, opacity: 0, rotation: 8, scale: 0.95, duration: 0.78 }, '-=0.62')
+          .from('.float-card', { y: 16, opacity: 0, scale: 0.94, stagger: 0.12, duration: 0.48 }, '-=0.4');
 
         ambientTweens.push(
           gsap.to('.float-card-one', { y: -8, duration: 2.8, repeat: -1, yoyo: true, ease: 'sine.inOut' }),

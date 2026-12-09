@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smarthome-static-v4';
+const CACHE_NAME = 'smarthome-static-v5';
 const STATIC_ASSETS = [
   '/assets/app.css',
   '/assets/app.js',

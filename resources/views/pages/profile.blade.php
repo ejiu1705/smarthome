@@ -3,9 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div>
-        <div class="eyebrow">PERSONAL SETTINGS</div>
-        <h1>Profil akun.</h1>
-        <p>Kelola informasi pribadi dan keamanan akun SmartHome Anda.</p>
+        <h1>Profil.</h1>
     </div>
 </div>
 
@@ -20,23 +18,19 @@
         </div>
         <h2>{{ auth()->user()->name }}</h2>
         <p>{{ auth()->user()->email }}</p>
-        <span class="member-chip">SMART HOME MEMBER</span>
         <div class="profile-summary-line">
             <span>Nomor HP</span>
-            <b>{{ auth()->user()->phone ?: 'Belum diatur' }}</b>
+            <b>{{ auth()->user()->phone ?: '—' }}</b>
         </div>
         <div class="profile-summary-line">
-            <span>Terdaftar sejak</span>
+            <span>Terdaftar</span>
             <b>{{ auth()->user()->created_at?->format('d M Y') }}</b>
         </div>
     </section>
 
     <section class="profile-card">
         <div class="panel-heading">
-            <div>
-                <h3>Informasi pribadi</h3>
-                <p>Perbarui identitas yang terhubung ke akun Anda.</p>
-            </div>
+            <h3>Informasi akun</h3>
         </div>
         <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="form-stack">
             @csrf
@@ -45,7 +39,7 @@
                 Foto profil
                 <div class="file-input-wrap">
                     <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp">
-                    <small>Format JPG, PNG, atau WebP. Maksimal 2 MB.</small>
+                    <small>JPG, PNG, atau WebP · Maks 2&nbsp;MB</small>
                 </div>
             </label>
             <label>
@@ -53,7 +47,7 @@
                 <input name="name" value="{{ old('name', auth()->user()->name) }}" required maxlength="100">
             </label>
             <label>
-                Email address
+                Email
                 <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}" required spellcheck="false">
             </label>
             <label>
@@ -62,10 +56,7 @@
             </label>
 
             <div class="form-divider"></div>
-            <div>
-                <h3 class="form-subheading">Ganti password</h3>
-                <p class="muted small-text">Kosongkan kolom berikut jika tidak ingin mengubah password.</p>
-            </div>
+            <h3 class="form-subheading">Ganti password</h3>
             <label>
                 Password saat ini
                 <div class="password-wrap">
@@ -88,19 +79,16 @@
                 </div>
             </label>
 
-            <button class="button button-primary button-large" type="submit">Simpan perubahan <span>→</span></button>
+            <button class="button button-primary button-large" type="submit">Simpan perubahan</button>
         </form>
     </section>
 </div>
 
 <div class="logout-row">
-    <div>
-        <b>Keluar dari akun</b>
-        <p>Pastikan semua perubahan profil sudah tersimpan sebelum keluar.</p>
-    </div>
+    <b>Keluar dari akun</b>
     <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button class="button button-outline-danger" type="submit">Keluar</button>
+        <button class="button button-outline-danger button-small" type="submit">Keluar</button>
     </form>
 </div>
 @endsection
