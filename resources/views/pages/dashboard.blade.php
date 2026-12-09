@@ -66,7 +66,7 @@
   <span class="updated-label">LIVE DATA</span>
 </div>
 
-<div class="sensor-grid" id="sensorGrid">
+<div class="sensor-grid" id="sensorGrid" aria-live="polite">
   <div class="sensor-card">
     <div class="sensor-top"><span class="sensor-icon icon-orange"><x-icon name="thermometer" /></span><span class="sensor-caption">UDARA</span></div>
     <div class="sensor-number"><span id="temperatureValue">{{ $latest?->temperature_c ?? '--' }}</span><small>°C</small></div>
@@ -121,7 +121,7 @@
   </div>
 </div>
 
-<section class="trend-card">
+<section id="trendSection" class="trend-card" data-dashboard-url="{{ route('dashboard.data') }}" data-trend='@json($trend)'>
   <div class="panel-heading">
     <div><h3>Tren 12 jam terakhir</h3><p>Perubahan suhu ruangan dan kelembapan tanah secara langsung.</p></div>
     <span class="trend-key"><i class="temp-key"></i>Suhu <i class="soil-key"></i>Tanah</span>
@@ -194,4 +194,3 @@
   </section>
 </div>
 @endsection
-@push('scripts')<script>window.smartHomeDashboardUrl=@json(route('dashboard.data')); window.smartHomeTrendData=@json($trend);</script>@endpush

@@ -1,4 +1,10 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // Register PWA Service Worker without inline script (strict CSP compliant)
+  const swUrl = document.body.dataset.swUrl;
+  if (swUrl && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register(swUrl).catch(() => {}));
+  }
+
   // Password visibility toggles
   document.querySelectorAll('[data-toggle-password]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -7,14 +13,28 @@ document.addEventListener('DOMContentLoaded', () => {
       const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
       button.textContent = show ? 'Sembunyikan' : 'Lihat';
+      button.setAttribute('aria-pressed', show ? 'true' : 'false');
     });
   });
 
-  // Confirmations on sensitive device/debug forms
-  document.querySelectorAll('form[data-confirm]').forEach((form) => {
+  // Confirmations + double-submit loading feedback on POST/PATCH/DELETE forms
+  document.querySelectorAll('form').forEach((form) => {
     form.addEventListener('submit', (event) => {
-      if (!window.confirm(form.dataset.confirm || 'Kirim perintah ke perangkat?')) {
+      if (form.dataset.confirm && !window.confirm(form.dataset.confirm || 'Kirim perintah ke perangkat?')) {
         event.preventDefault();
+        return;
+      }
+      const method = (form.getAttribute('method') || 'GET').toUpperCase();
+      if (method !== 'GET') {
+        const submitter = event.submitter || form.querySelector('button[type="submit"], button:not([type])');
+        if (submitter && !submitter.disabled) {
+          submitter.disabled = true;
+          submitter.setAttribute('aria-busy', 'true');
+          if (!submitter.classList.contains('recovery-btn') && !submitter.classList.contains('mode-choice')) {
+            submitter.dataset.originalText = submitter.textContent;
+            submitter.textContent = 'Memproses…';
+          }
+        }
       }
     });
   });
@@ -82,7 +102,6 @@ document.addEventListener('DOMContentLoaded', () => {
         circle.appendChild(title);
         dotsGroup.appendChild(circle);
       };
-      // Show dots for single/few points, or last point on dense series
       const tempDots = temp.coords.length <= 8 ? temp.coords : [temp.coords[temp.coords.length - 1]];
       const soilDots = soil.coords.length <= 8 ? soil.coords : [soil.coords[soil.coords.length - 1]];
       tempDots.filter(Boolean).forEach((c) => addDot(c, '#dc9a5d', 'Suhu (°C)'));
@@ -100,10 +119,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  renderTrend(window.smartHomeTrendData || []);
+  const trendCard = document.getElementById('trendSection');
+  if (trendCard && trendCard.dataset.trend) {
+    try {
+      renderTrend(JSON.parse(trendCard.dataset.trend));
+    } catch (_) {}
+  }
 
-  // Dashboard 5s live polling (delayed initial poll so entrance count-up animations never flicker)
-  const dashboardUrl = window.smartHomeDashboardUrl;
+  // Dashboard 5s live polling (reads URL from data-dashboard-url; strict CSP compliant)
+  const dashboardUrl = trendCard?.dataset.dashboardUrl;
   if (dashboardUrl) {
     const setText = (id, value, suffix = '') => {
       const el = document.getElementById(id);
@@ -114,6 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusBadge = document.getElementById('connectionBadge');
 
     async function refreshDashboard() {
+      if (document.hidden) return;
       try {
         const response = await fetch(dashboardUrl, {
           headers: { Accept: 'application/json' },

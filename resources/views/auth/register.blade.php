@@ -34,7 +34,7 @@
             </label>
             <label>
                 Email address
-                <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required autocomplete="email">
+                <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required autocomplete="email" spellcheck="false">
             </label>
             <label>
                 Nomor HP <span class="optional">(opsional)</span>

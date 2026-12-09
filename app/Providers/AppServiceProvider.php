@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -14,6 +16,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (app()->environment('production') && empty(config('app.key'))) {
+            throw new RuntimeException('APP_KEY is not configured for production.');
+        }
+
+        Model::preventLazyLoading(!app()->isProduction());
         Paginator::defaultView('components.pagination');
 
         if (

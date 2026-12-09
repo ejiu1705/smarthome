@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -37,7 +38,9 @@ class ProfileController extends Controller
             if ($user->avatar) {
                 Storage::disk('public')->delete($user->avatar);
             }
-            $user->avatar = $request->file('avatar')->store('avatars', 'public');
+            $file = $request->file('avatar');
+            $safeName = (string) Str::uuid().'.'.strtolower($file->extension() ?: 'png');
+            $user->avatar = $file->storeAs('avatars', $safeName, 'public');
         }
 
         if (!empty($data['new_password'])) {

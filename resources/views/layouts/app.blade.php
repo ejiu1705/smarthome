@@ -5,39 +5,39 @@
     <meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#f5f7f4"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <title>@yield('title', 'Dashboard') · SmartHome</title>
-    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/app.css') }}?v=4">
     @stack('head')
 </head>
-<body class="app-body">
+<body class="app-body" data-sw-url="{{ asset('sw.js') }}">
+<a class="skip-link" href="#main-content">Loncat ke konten utama</a>
 <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
 <div class="app-frame">
     <header class="topbar">
-        <a class="brand brand-small" href="{{ route('dashboard') }}"><span class="brand-mark">S</span><span>smarthome<span class="brand-dot">.</span></span></a>
+        <a class="brand brand-small" href="{{ route('dashboard') }}" translate="no"><span class="brand-mark">S</span><span>smarthome<span class="brand-dot">.</span></span></a>
         <div class="topbar-right">
-            <a class="icon-button" href="{{ route('activity') }}" aria-label="Aktivitas" title="Aktivitas"><svg viewBox="0 0 24 24"><path d="M4 12h3l2-7 4 14 2-7h5"/></svg></a>
-            <a href="{{ route('profile') }}" class="avatar avatar-top">@if(auth()->user()->avatar)<img src="{{ asset('storage/'.auth()->user()->avatar) }}" alt="Foto profil">@else{{ strtoupper(substr(auth()->user()->name,0,1)) }}@endif</a>
+            <a class="icon-button" href="{{ route('activity') }}" aria-label="Riwayat aktivitas" title="Riwayat aktivitas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-7 4 14 2-7h5"/></svg></a>
+            <a href="{{ route('profile') }}" class="avatar avatar-top" aria-label="Profil akun">@if(auth()->user()->avatar)<img src="{{ asset('storage/'.auth()->user()->avatar) }}" alt="Foto profil" width="36" height="36">@else{{ strtoupper(substr(auth()->user()->name,0,1)) }}@endif</a>
         </div>
     </header>
-    <main class="app-content">
-        @if(session('success'))<div class="flash flash-success" role="status"><span>{{ session('success') }}</span></div>@endif
-        @if(session('error'))<div class="flash flash-error" role="alert"><span>{{ session('error') }}</span></div>@endif
-        @if(session('warning'))<div class="flash flash-warning" role="status"><span>{{ session('warning') }}</span></div>@endif
-        @if($errors->any())<div class="flash flash-error"><div><strong>Periksa kembali input.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>@endif
+    <main id="main-content" class="app-content">
+        @if(session('success'))<div class="flash flash-success" role="status" aria-live="polite"><span>{{ session('success') }}</span></div>@endif
+        @if(session('error'))<div class="flash flash-error" role="alert" aria-live="assertive"><span>{{ session('error') }}</span></div>@endif
+        @if(session('warning'))<div class="flash flash-warning" role="status" aria-live="polite"><span>{{ session('warning') }}</span></div>@endif
+        @if($errors->any())<div class="flash flash-error" role="alert"><div><strong>Periksa kembali input.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>@endif
         @yield('content')
     </main>
     <nav class="bottom-nav" aria-label="Navigasi utama">
-        <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Beranda</span></a>
-        <a href="{{ route('devices') }}" class="nav-item {{ request()->routeIs('devices') ? 'active' : '' }}"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 7h6M9 17h6"/></svg><span>Kontrol</span></a>
-        <a href="{{ route('automation') }}" class="nav-item {{ request()->routeIs('automation') ? 'active' : '' }}"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg><span>Otomasi</span></a>
-        <a href="{{ route('debug') }}" class="nav-item {{ request()->routeIs('debug') ? 'active' : '' }}"><svg viewBox="0 0 24 24"><path d="M8 8 4 12l4 4m8-8 4 4-4 4m-2-12-4 16"/></svg><span>Debug</span></a>
-        <a href="{{ route('profile') }}" class="nav-item {{ request()->routeIs('profile') ? 'active' : '' }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></a>
+        <a href="{{ route('dashboard') }}" class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Beranda</span></a>
+        <a href="{{ route('devices') }}" class="nav-item {{ request()->routeIs('devices') ? 'active' : '' }}" @if(request()->routeIs('devices')) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 7h6M9 17h6"/></svg><span>Kontrol</span></a>
+        <a href="{{ route('automation') }}" class="nav-item {{ request()->routeIs('automation') ? 'active' : '' }}" @if(request()->routeIs('automation')) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg><span>Otomasi</span></a>
+        <a href="{{ route('debug') }}" class="nav-item {{ request()->routeIs('debug') ? 'active' : '' }}" @if(request()->routeIs('debug')) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8 4 12l4 4m8-8 4 4-4 4m-2-12-4 16"/></svg><span>Debug</span></a>
+        <a href="{{ route('profile') }}" class="nav-item {{ request()->routeIs('profile') ? 'active' : '' }}" @if(request()->routeIs('profile')) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></a>
     </nav>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-<script src="{{ asset('assets/motion.js') }}?v=3" defer></script>
-<script src="{{ asset('assets/app.js') }}?v=3" defer></script>
-<script>if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('{{ asset("sw.js") }}').catch(()=>{}));</script>
+<script src="{{ asset('assets/motion.js') }}?v=4" defer></script>
+<script src="{{ asset('assets/app.js') }}?v=4" defer></script>
 @stack('scripts')
 </body></html>

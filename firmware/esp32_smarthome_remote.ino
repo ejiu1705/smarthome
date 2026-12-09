@@ -102,6 +102,9 @@ int  pumpMaxRuntimeSeconds  = 15;
 
 unsigned long lastTelemetryAt = 0;
 unsigned long lastPollAt      = 0;
+unsigned long lastWifiTryAt   = 0;
+unsigned long wifiBackoffMs   = 2000UL;
+bool          wasWifiConnected = false;
 unsigned long pumpStartedAt   = 0;
 unsigned long doorOpenedAt    = 0;
 bool pendingRestart           = false;
@@ -540,20 +543,28 @@ void syncAutomationConfigOnBoot() {
   http.end();
 }
 
-void connectWifi() {
-  if (WiFi.status() == WL_CONNECTED) return;
-  Serial.printf("[WIFI] Menghubungkan ke %s", WIFI_SSID);
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 15000UL) {
-    delay(400);
-    Serial.print(".");
-  }
+void maintainWifiNonBlocking() {
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.printf("\n[WIFI] Terhubung! IP ESP32: %s | RSSI: %d dBm\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
-  } else {
-    Serial.println("\n[WIFI] Belum terhubung, akan dicoba ulang...");
+    if (!wasWifiConnected) {
+      wasWifiConnected = true;
+      wifiBackoffMs = 2000UL;
+      Serial.printf("[WIFI] Terhubung! IP ESP32: %s | RSSI: %d dBm\n",
+                    WiFi.localIP().toString().c_str(), WiFi.RSSI());
+      syncAutomationConfigOnBoot();
+      sendTelemetryAndProcessCommands();
+    }
+    return;
+  }
+
+  wasWifiConnected = false;
+  unsigned long now = millis();
+  if (lastWifiTryAt == 0 || (now - lastWifiTryAt >= wifiBackoffMs)) {
+    lastWifiTryAt = now;
+    Serial.printf("[WIFI] Menghubungkan ulang ke %s (retry %lus)...\n",
+                  WIFI_SSID, wifiBackoffMs / 1000UL);
+    WiFi.disconnect(false);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    wifiBackoffMs = min(wifiBackoffMs * 2UL, 30000UL);
   }
 }
 
@@ -579,6 +590,8 @@ void enforceHardwareSafetyTimers() {
 void setup() {
   Serial.begin(115200);
   delay(200);
+  Serial.printf("\n[BOOT] SmartHome ESP32 Remote | Reset reason=%d | Free heap=%u bytes\n",
+                (int)esp_reset_reason(), (unsigned)ESP.getFreeHeap());
 
   // Pastikan semua aktuator OFF saat boot
   pinMode(PIN_RELAY_PUMP, OUTPUT);
@@ -598,23 +611,24 @@ void setup() {
     doorServo.write(DOOR_CLOSED_ANGLE);
   #endif
 
-  connectWifi();
-  syncAutomationConfigOnBoot();
-  sendTelemetryAndProcessCommands();
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  maintainWifiNonBlocking();
 }
 
 void loop() {
-  if (pendingRestart && millis() >= restartAt) {
+  if (pendingRestart && (long)(millis() - restartAt) >= 0) {
     ESP.restart();
   }
 
+  // Safety timers ALWAYS run first even when Wi-Fi is disconnected!
+  enforceHardwareSafetyTimers();
+
+  maintainWifiNonBlocking();
   if (WiFi.status() != WL_CONNECTED) {
-    connectWifi();
-    delay(1000);
     return;
   }
-
-  enforceHardwareSafetyTimers();
 
   unsigned long now = millis();
   if (now - lastPollAt >= POLL_INTERVAL_MS) {

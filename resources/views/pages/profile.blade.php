@@ -13,7 +13,7 @@
     <section class="profile-card profile-summary">
         <div class="profile-avatar-large">
             @if(auth()->user()->avatar)
-                <img src="{{ asset('storage/'.auth()->user()->avatar) }}" alt="Foto profil">
+                <img src="{{ asset('storage/'.auth()->user()->avatar) }}" alt="Foto profil" width="80" height="80">
             @else
                 {{ strtoupper(substr(auth()->user()->name,0,1)) }}
             @endif
@@ -54,7 +54,7 @@
             </label>
             <label>
                 Email address
-                <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}" required>
+                <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}" required spellcheck="false">
             </label>
             <label>
                 Nomor HP

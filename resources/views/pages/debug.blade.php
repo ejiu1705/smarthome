@@ -123,7 +123,7 @@
         <div>
           <span class="log-level level-{{ $log->level }}"></span>
           <span class="diagnostic-module">{{ $log->module ?: 'system' }}</span>
-          <span class="diagnostic-code">{{ $log->code }}</span>
+          <span class="diagnostic-code" translate="no">{{ $log->code }}</span>
           @if($log->isResolved())
             <span class="log-state-badge state-resolved">SELESAI</span>
           @else
