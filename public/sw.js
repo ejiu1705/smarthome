@@ -1,4 +1,5 @@
-const CACHE_NAME = 'smarthome-static-v10';
+const CACHE_NAME = 'smarthome-static-v11';
+const CDN_CACHE = 'smarthome-cdn-v11';
 const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = [
   '/assets/app.css',
@@ -20,9 +21,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  const valid = new Set([CACHE_NAME, CDN_CACHE]);
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => !valid.has(key)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -39,7 +41,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: stale-while-revalidate
+  // Immutable CDN scripts & Google Fonts: cache-first for zero-latency menu switches
+  if (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.open(CDN_CACHE).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((response) => {
+            if (response && (response.ok || response.type === 'opaque')) {
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          }).catch(() => cached);
+        })
+      )
+    );
+    return;
+  }
+
+  // First-party static assets: stale-while-revalidate
   if (url.origin === self.location.origin && STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>

@@ -20,17 +20,25 @@ class DeviceController extends Controller
     public function index(Request $request, DiagnosticsService $diagnostics): View
     {
         $user = $request->user();
-        $primaryDevice = $user->primaryDevice();
         $devices = $user->devices()->orderBy('id')->get();
+        if ($devices->isEmpty()) {
+            $devices = collect([Device::ensureDefaultForUser($user)['device']]);
+        }
+        $primaryDevice = $devices->first();
         $deviceKeys = $devices->pluck('device_key')->all();
 
-        SmartLamp::ensureDefaultsForUser($user);
         $lamps = $user->lamps()->orderBy('id')->get();
+        if ($lamps->isEmpty()) {
+            SmartLamp::ensureDefaultsForUser($user);
+            $lamps = $user->lamps()->orderBy('id')->get();
+        }
         $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
         $online = $latest && $latest->recorded_at?->greaterThan(now()->subSeconds((int) config('services.device.online_ttl', 90)));
-        $openErrors = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
-        $openWarnings = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count();
-        $health = $diagnostics->healthReport($latest, (bool) $online, $openErrors, $openWarnings);
+        $logAgg = DeviceLog::whereIn('device_key', $deviceKeys)
+            ->whereNull('resolved_at')
+            ->selectRaw("SUM(CASE WHEN level IN ('error','critical','alert','emergency') THEN 1 ELSE 0 END) as err_cnt, SUM(CASE WHEN level = 'warning' THEN 1 ELSE 0 END) as warn_cnt")
+            ->first();
+        $health = $diagnostics->healthReport($latest, (bool) $online, (int) ($logAgg->err_cnt ?? 0), (int) ($logAgg->warn_cnt ?? 0));
         $brokerStatus = $diagnostics->probeMqttBroker();
         $queuedCount = DeviceCommand::whereIn('device_key', $deviceKeys)->where('status', 'queued')->where('created_at', '>=', now()->subMinutes(10))->count();
         $recentCommands = $user->commands()->latest()->limit(6)->get();

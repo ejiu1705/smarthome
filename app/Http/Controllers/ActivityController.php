@@ -19,12 +19,17 @@ class ActivityController extends Controller
         }
 
         $commands = $query->paginate(25)->withQueryString();
+        $grouped = $request->user()->commands()
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+
         $counts = [
-            'all' => $request->user()->commands()->count(),
-            'acknowledged' => $request->user()->commands()->where('status', 'acknowledged')->count(),
-            'published' => $request->user()->commands()->where('status', 'published')->count(),
-            'queued' => $request->user()->commands()->where('status', 'queued')->count(),
-            'failed' => $request->user()->commands()->where('status', 'failed')->count(),
+            'all' => (int) $grouped->sum(),
+            'acknowledged' => (int) ($grouped['acknowledged'] ?? 0),
+            'published' => (int) ($grouped['published'] ?? 0),
+            'queued' => (int) ($grouped['queued'] ?? 0),
+            'failed' => (int) ($grouped['failed'] ?? 0),
         ];
 
         return view('pages.activity', compact('commands', 'counts', 'status'));

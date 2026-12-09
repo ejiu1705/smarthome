@@ -139,7 +139,7 @@ Web ini bisa dipakai sebagai aplikasi Android lewat dua cara:
    Di Android Studio, pastikan **Gradle JDK** memakai **JDK 21** (bukan JDK 25), lalu pilih **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
 ---
-
+SQM1kCFnVgCXSxOH
 ## Menjalankan Pengujian
 
 ```bash

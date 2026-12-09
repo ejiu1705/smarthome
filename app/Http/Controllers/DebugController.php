@@ -44,11 +44,20 @@ class DebugController extends Controller
 
         $logs = $query->orderByRaw('CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END')->latest('occurred_at')->paginate(20)->withQueryString();
 
+        $agg = DeviceLog::whereIn('device_key', $deviceKeys)
+            ->selectRaw("
+                SUM(CASE WHEN resolved_at IS NULL AND level IN ('error','critical','alert','emergency') THEN 1 ELSE 0 END) as err_cnt,
+                SUM(CASE WHEN resolved_at IS NULL AND level = 'warning' THEN 1 ELSE 0 END) as warn_cnt,
+                SUM(CASE WHEN resolved_at IS NULL AND level IN ('info','debug') THEN 1 ELSE 0 END) as info_cnt,
+                SUM(CASE WHEN resolved_at IS NOT NULL THEN 1 ELSE 0 END) as res_cnt
+            ")
+            ->first();
+
         $counts = [
-            'error' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count(),
-            'warning' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count(),
-            'info' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['info', 'debug'])->count(),
-            'resolved' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNotNull('resolved_at')->count(),
+            'error' => (int) ($agg->err_cnt ?? 0),
+            'warning' => (int) ($agg->warn_cnt ?? 0),
+            'info' => (int) ($agg->info_cnt ?? 0),
+            'resolved' => (int) ($agg->res_cnt ?? 0),
         ];
 
         $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();

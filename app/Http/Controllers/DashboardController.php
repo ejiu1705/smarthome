@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DeviceCommand;
+use App\Models\Device;
 use App\Models\DeviceLog;
 use App\Models\SensorReading;
 use App\Models\SmartLamp;
@@ -16,24 +16,38 @@ class DashboardController extends Controller
     public function index(Request $request, DiagnosticsService $diagnostics): View
     {
         $user = $request->user();
-        $primaryDevice = $user->primaryDevice();
-        $deviceKeys = $user->ownedDeviceKeys();
+        $devices = $user->devices()->orderBy('id')->get();
+        if ($devices->isEmpty()) {
+            $devices = collect([Device::ensureDefaultForUser($user)['device']]);
+        }
+        $primaryDevice = $devices->first();
+        $deviceKeys = $devices->pluck('device_key')->all();
 
-        SmartLamp::ensureDefaultsForUser($user);
         $lamps = $user->lamps()->orderBy('id')->get();
+        if ($lamps->isEmpty()) {
+            SmartLamp::ensureDefaultsForUser($user);
+            $lamps = $user->lamps()->orderBy('id')->get();
+        }
         $lampsOnCount = $lamps->where('is_on', true)->count();
         $lampsTotal = $lamps->count();
 
         $ttl = (int) config('services.device.online_ttl', 90);
-        $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
+        $readings = SensorReading::whereIn('device_key', $deviceKeys)
+            ->where('recorded_at', '>=', now()->subHours(12))
+            ->orderBy('recorded_at')
+            ->get();
+        $latest = $readings->last() ?: SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
         $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds($ttl));
-        $readings = SensorReading::whereIn('device_key', $deviceKeys)->where('recorded_at', '>=', now()->subHours(12))->orderBy('recorded_at')->get();
         $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
+
         $recentLogs = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->latest('occurred_at')->limit(4)->get();
-        $openErrorCount = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
-        $openWarningCount = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count();
+        $logAgg = DeviceLog::whereIn('device_key', $deviceKeys)
+            ->whereNull('resolved_at')
+            ->selectRaw("SUM(CASE WHEN level IN ('error','critical','alert','emergency') THEN 1 ELSE 0 END) as err_cnt, SUM(CASE WHEN level = 'warning' THEN 1 ELSE 0 END) as warn_cnt")
+            ->first();
+        $openErrorCount = (int) ($logAgg->err_cnt ?? 0);
+        $openWarningCount = (int) ($logAgg->warn_cnt ?? 0);
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrorCount, $openWarningCount);
-        $commandCount = DeviceCommand::whereIn('device_key', $deviceKeys)->where('created_at', '>=', now()->startOfDay())->count();
 
         return view('pages.dashboard', compact(
             'primaryDevice',
@@ -42,7 +56,6 @@ class DashboardController extends Controller
             'readings',
             'trend',
             'recentLogs',
-            'commandCount',
             'health',
             'openErrorCount',
             'lamps',
@@ -57,12 +70,20 @@ class DashboardController extends Controller
         $deviceKeys = $user->ownedDeviceKeys();
 
         $ttl = (int) config('services.device.online_ttl', 90);
-        $latest = SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
+        $readings = SensorReading::whereIn('device_key', $deviceKeys)
+            ->where('recorded_at', '>=', now()->subHours(12))
+            ->orderBy('recorded_at')
+            ->get();
+        $latest = $readings->last() ?: SensorReading::whereIn('device_key', $deviceKeys)->latest('recorded_at')->first();
         $online = $latest && $latest->recorded_at && $latest->recorded_at->greaterThan(now()->subSeconds($ttl));
-        $readings = SensorReading::whereIn('device_key', $deviceKeys)->where('recorded_at', '>=', now()->subHours(12))->orderBy('recorded_at')->get();
         $trend = $readings->map(fn ($item) => ['time' => $item->recorded_at?->format('H:i'), 'temperature' => $item->temperature_c, 'soil' => $item->soil_percent])->values();
-        $openErrorCount = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->count();
-        $openWarningCount = DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->where('level', 'warning')->count();
+
+        $logAgg = DeviceLog::whereIn('device_key', $deviceKeys)
+            ->whereNull('resolved_at')
+            ->selectRaw("SUM(CASE WHEN level IN ('error','critical','alert','emergency') THEN 1 ELSE 0 END) as err_cnt, SUM(CASE WHEN level = 'warning' THEN 1 ELSE 0 END) as warn_cnt")
+            ->first();
+        $openErrorCount = (int) ($logAgg->err_cnt ?? 0);
+        $openWarningCount = (int) ($logAgg->warn_cnt ?? 0);
         $health = $diagnostics->healthReport($latest, (bool) $online, $openErrorCount, $openWarningCount);
         $lamps = $user->lamps()->orderBy('id')->get(['id', 'lamp_key', 'is_on']);
 
@@ -76,7 +97,6 @@ class DashboardController extends Controller
             'lamps_total' => $lamps->count(),
             'lamps' => $lamps->map(fn ($l) => ['id' => $l->id, 'lamp_key' => $l->lamp_key, 'is_on' => (bool) $l->is_on])->values(),
             'trend' => $trend,
-            'recent_errors' => DeviceLog::whereIn('device_key', $deviceKeys)->whereNull('resolved_at')->whereIn('level', ['error', 'critical', 'alert', 'emergency'])->latest('occurred_at')->limit(3)->get(),
         ]);
     }
 }

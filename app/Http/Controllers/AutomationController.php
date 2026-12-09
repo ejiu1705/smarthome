@@ -13,12 +13,17 @@ class AutomationController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        AutomationRule::ensureDefaultsForUser($user);
-        SmartLamp::ensureDefaultsForUser($user);
-
         $rules = $user->automationRules()->orderBy('id')->get();
-        $schedules = $user->schedules()->with('lamp')->orderBy('run_time')->get();
+        if ($rules->isEmpty()) {
+            AutomationRule::ensureDefaultsForUser($user);
+            $rules = $user->automationRules()->orderBy('id')->get();
+        }
         $lamps = $user->lamps()->orderBy('id')->get();
+        if ($lamps->isEmpty()) {
+            SmartLamp::ensureDefaultsForUser($user);
+            $lamps = $user->lamps()->orderBy('id')->get();
+        }
+        $schedules = $user->schedules()->with('lamp')->orderBy('run_time')->get();
 
         return view('pages.automation', compact('rules', 'schedules', 'lamps'));
     }

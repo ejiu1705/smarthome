@@ -111,9 +111,9 @@
     initRoughNotation();
     const lottieInstances = initLottie();
 
-    // 1. Lenis Smooth Scroll synced with GSAP ticker
+    // 1. Lenis Smooth Scroll synced with GSAP ticker (landing & auth only — keep native 120fps scroll inside mobile app)
     let lenis = null;
-    if (hasLenis && !prefersReducedMotion) {
+    if (hasLenis && !prefersReducedMotion && !document.body.classList.contains('app-body')) {
       lenis = new window.Lenis({
         duration: 1.0,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),

@@ -39,8 +39,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Re-enable submit buttons when returning via browser/Android back cache (bfcache)
+  // Instant bottom-nav feedback + touchstart prefetch so Android menu switches feel native
+  const prefetchedUrls = new Set();
+  const prefetchUrl = (href) => {
+    if (!href || prefetchedUrls.has(href) || href === window.location.href) return;
+    prefetchedUrls.add(href);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = href;
+    document.head.appendChild(link);
+  };
+  const navLoader = document.getElementById('navLoader');
+  document.querySelectorAll('.bottom-nav a, .topbar a').forEach((link) => {
+    link.addEventListener('pointerdown', () => prefetchUrl(link.href), { passive: true });
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.href === window.location.href) return;
+      if (link.closest('.bottom-nav')) {
+        document.querySelectorAll('.bottom-nav a.active').forEach((a) => a.classList.remove('active'));
+        link.classList.add('active');
+      }
+      if (navLoader) navLoader.classList.add('is-loading');
+    });
+  });
+
+  // Re-enable submit buttons and hide top loader when returning via Android back cache (bfcache)
   window.addEventListener('pageshow', () => {
+    if (navLoader) navLoader.classList.remove('is-loading');
     document.querySelectorAll('button[aria-busy="true"]').forEach((btn) => {
       btn.disabled = false;
       btn.removeAttribute('aria-busy');
