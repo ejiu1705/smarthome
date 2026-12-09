@@ -1,21 +1,68 @@
-# SmartHome Control — Laravel 13 + Hybrid MQTT/HTTP + ESP32
+# SmartHome
 
-Aplikasi web mobile-first untuk memantau, mengontrol jarak jauh, mengotomasi, dan mendiagnosis satu perangkat **ESP32 SmartHome (indoor + outdoor)**. Dibangun dengan Laravel 13, Blade, CSS/JS native + **GSAP 3 + ScrollTrigger + Lenis Smooth Scroll**, mendukung **MySQL, PostgreSQL, maupun SQLite**, dan siap di-deploy ke **Vercel** melalui `Dockerfile.vercel`.
+Aplikasi web (dan Android) untuk memantau serta mengontrol rumah pintar berbasis **ESP32** dari jarak jauh. Dibuat dengan pendekatan *mobile-first* supaya nyaman dibuka lewat HP sehari-hari—baik untuk sekadar menyalakan lampu tanpa sensor, mengatur pintu dan pompa air, sampai mengecek error perangkat langsung dari menu Debug.
 
-## Fitur Utama
+- **Web Live:** https://smarthome-fawn.vercel.app
+- **Akun Demo:** `demo@smarthome.test` / `password`
+- **Repository:** https://github.com/ejiu1705/smarthome
 
-- **Landing Page & Auth Modern:** Landing page interaktif dengan GSAP ScrollTrigger & Lenis Smooth Scroll, registrasi (otomatis menginisialisasi aturan otomasi default), login, logout, dan session authentication.
-- **Dashboard Real-Time:** Skor Kesehatan Sistem (0–100%), kualitas sinyal Wi-Fi (dBm), banner peringatan error aktif, 4 kartu sensor (suhu, kelembapan udara, kelembapan tanah, cahaya), status aktuator, serta grafik tren SVG 12 jam yang memperbarui otomatis setiap 5 detik.
-- **Kontrol Jarak Jauh Hybrid (MQTT + HTTP Queue):** Kontrol pintu utama (buka/kunci), pompa air (nyala/mati), LED indikator, buzzer peringatan, dan mode penyiraman AUTO/MANUAL — berjalan baik melalui MQTT broker maupun antrean perintah HTTP jarak jauh (*tanpa wajib Mosquitto*).
-- **Otomasi Rumah:** Konfigurasi ambang kelembapan tanah (`soil_threshold`), timer kunci pintu otomatis (`close_after_seconds`), dan pengaman durasi pompa (`max_runtime_seconds`), tersinkron ke ESP32 dengan pelacakan ACK.
-- **Debug & Recovery Center:** Auto-deteksi anomali & auto-heal pada telemetri, status broker MQTT live, tombol *Quick Recovery* ke ESP32 (`ping_status`, `safe_mode`, `reset_pump_lock`, `reset_door_lockout`, `reinit_sensor`, `restart`), manajemen status log (`Aktif`/`Selesai`), ekspor laporan diagnostik JSON, dan **Simulator Uji Coba ESP32** langsung dari browser.
-- **Aktivitas & Profil:** Riwayat perintah dengan filter status & tombol **Kirim Ulang (Retry)** untuk perintah gagal, profil pengguna dengan upload foto, PWA manifest, dan Service Worker (`sw.js`).
+---
 
-## Instalasi Lokal (Laragon / Windows)
+## Tentang Web Ini
 
-1. Pastikan PHP **8.3+** dan Composer 2 aktif.
-2. Buat database `smarthome` di MySQL (`127.0.0.1:3306`) atau PostgreSQL (`127.0.0.1:5432`).
-3. Jalankan perintah berikut di folder project:
+SmartHome dibangun menggunakan **Laravel 13**, **Blade**, dan CSS/JS native tanpa framework frontend berat agar ringan saat dibuka di jaringan seluler maupun di-wrap ke Android. Komunikasi ke ESP32 memakai pola **hybrid (HTTP polling + MQTT)**, sehingga perangkat tetap bisa dikontrol lewat internet (misalnya saat web di-host di Vercel) tanpa wajib menginstal broker Mosquitto di komputer lokal.
+
+### Ringkasan Teknis
+
+| Bagian | Detail |
+|---|---|
+| Backend | PHP 8.3+ / Laravel 13 |
+| Database | MySQL (lokal Laragon), PostgreSQL, atau SQLite |
+| Frontend | Blade, CSS/JS native, GSAP, Lenis, Vanta.js, Rough Notation, Lottie |
+| Hardware | ESP32 (Arduino IDE + `ArduinoJson`) |
+| Mobile | PWA (`manifest.webmanifest` + `sw.js`) & Android APK via Capacitor |
+| Deployment | Docker container di Vercel (`Dockerfile.vercel`) |
+
+---
+
+## Fitur yang Tersedia
+
+### 1. Lampu Manual (Tanpa Sensor)
+Tidak perlu pasang sensor apa pun untuk mulai memakai web ini. Di Beranda tersedia tombol cepat 1-tap untuk menyalakan/mematikan lampu, dan di menu **Kontrol → Lampu manual** pengguna bisa:
+- Mengontrol 4 lampu bawaan (Ruang Tamu, Kamar, Teras, Taman) atau menyalakan/mematikan semua lampu sekaligus.
+- Menambah atau menghapus lampu sendiri lengkap dengan pemilihan pin GPIO ESP32 yang aman (pin yang sudah dipakai otomatis ditandai supaya tidak bentrok).
+
+### 2. Beranda & Pantauan Sensor Live
+Halaman utama menampilkan ringkasan kondisi ESP32 secara otomatis setiap 5 detik tanpa perlu refresh halaman:
+- Status koneksi (`Online`/`Offline`), skor kesehatan perangkat, kekuatan sinyal Wi-Fi (`dBm`), jumlah lampu aktif, dan waktu pembaruan terakhir.
+- Pembacaan suhu & kelembapan udara (DHT22), kelembapan tanah, dan intensitas cahaya.
+- Status pintu utama, pompa air, mode penyiraman, dan deteksi gerakan.
+- Grafik tren suhu & kelembapan tanah selama 12 jam terakhir.
+
+### 3. Kontrol Perangkat Jarak Jauh
+Dari menu **Kontrol**, pengguna bisa membuka/mengunci pintu utama, menyalakan/mematikan pompa air, membunyikan buzzer peringatan, serta berpindah antara mode penyiraman **Otomatis** dan **Manual**. Semua perintah dicatat statusnya (`queued`, `published`, `acknowledged`, atau `failed`).
+
+### 4. Otomasi Rumah
+Di menu **Otomasi**, ambang batas kerja ESP32 bisa diubah langsung dari web dan otomatis disinkronkan ke perangkat:
+- Ambang kelembapan tanah untuk penyiraman otomatis (`soil_threshold`).
+- Timer kunci pintu otomatis setelah terbuka (`close_after_seconds`).
+- Batas durasi maksimal pompa menyala demi keamanan (`max_runtime_seconds`).
+
+### 5. Menu Debug & Pemulihan Error
+Saat sensor bermasalah atau ESP32 mengalami lockout, halaman **Debug** membantu mencari penyebab dan memperbaikinya dari jarak jauh:
+- Deteksi anomali otomatis dari data telemetri beserta saran penanganannya (dan otomatis berstatus *Selesai* begitu pembacaan normal kembali).
+- Tombol **Pemulihan cepat** ke ESP32: *Ping & Sync*, *Safe Mode* (mematikan pompa & mengunci pintu), *Reset Lock Pompa*, *Reset Lockout Pintu*, *Re-init Sensor*, sampai *Restart ESP32*.
+- **Simulator ESP32** bawaan untuk mengetes skenario normal maupun error langsung dari browser sebelum alat fisik terpasang.
+- Filter log, penandaan log selesai/buka lagi, dan ekspor laporan diagnostik ke file JSON.
+
+### 6. Riwayat Aktivitas & Profil
+Menu **Aktivitas** menyimpan catatan perintah yang pernah dikirim beserta tombol **Kirim ulang** jika ada perintah yang gagal. Menu **Profil** menyediakan pengaturan nama, email, nomor HP, ganti foto profil, dan ubah password.
+
+---
+
+## Menjalankan di Lokal (Laragon / Windows)
+
+Pastikan PHP 8.3+, Composer, dan MySQL sudah berjalan, lalu buat database kosong bernama `smarthome`.
 
 ```bash
 composer install
@@ -23,7 +70,7 @@ copy .env.example .env
 php artisan key:generate
 ```
 
-4. Sesuaikan `.env` (contoh MySQL Laragon):
+Sesuaikan konfigurasi database dan token perangkat di `.env`:
 
 ```env
 DB_CONNECTION=mysql
@@ -32,11 +79,12 @@ DB_PORT=3306
 DB_DATABASE=smarthome
 DB_USERNAME=root
 DB_PASSWORD=
-IOT_DEVICE_TOKEN=ganti-dengan-token-random-panjang
+
+IOT_DEVICE_TOKEN=ganti-dengan-token-rahasia-anda
 IOT_COMMAND_TRANSPORT=hybrid
 ```
 
-5. Jalankan migrasi, seeder, storage link, dan server:
+Lalu jalankan migrasi, data awal, link storage, dan server lokal:
 
 ```bash
 php artisan migrate --seed
@@ -44,55 +92,55 @@ php artisan storage:link
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Buka `http://127.0.0.1:8000`.
+Buka `http://127.0.0.1:8000` di browser dan masuk menggunakan akun demo (`demo@smarthome.test` / `password`).
 
-### Akun Demo
+---
 
-- **Email:** `demo@smarthome.test`
-- **Password:** `password`
+## Menghubungkan ke ESP32 (Arduino IDE)
 
-## Koneksi ESP32 (Arduino IDE — Kontrol Jarak Jauh)
+Ada dua pilihan program di folder `firmware/`:
 
-Gunakan sketch siap-upload di [`firmware/esp32_smarthome_remote.ino`](firmware/esp32_smarthome_remote.ino) (hanya butuh ESP32 Board Package + library `ArduinoJson`):
+1. **[`firmware/esp32_test_1_lampu.ino`](firmware/esp32_test_1_lampu.ino)** — versi paling sederhana untuk uji coba awal dengan 1 lampu saja (LED bawaan GPIO 2 atau relay 1 channel).
+2. **[`firmware/esp32_smarthome_remote.ino`](firmware/esp32_smarthome_remote.ino)** — versi lengkap untuk semua lampu manual, sensor, pintu servo, pompa, buzzer, aturan otomasi, dan perintah recovery.
 
-1. Isi `WIFI_SSID` dan `WIFI_PASSWORD` (Wi-Fi 2.4 GHz).
-2. Isi `SERVER_BASE_URL` (IP LAN lokal `http://192.168.x.x:8000` atau URL HTTPS produksi Vercel).
-3. Isi `DEVICE_TOKEN` sesuai `IOT_DEVICE_TOKEN` di `.env` / Environment Variables server.
-4. Upload ke ESP32 dan pantau Serial Monitor `115200 baud`.
+Langkah singkat di Arduino IDE (cukup pasang *ESP32 Board Package* dan library `ArduinoJson`):
+1. Isi `WIFI_SSID` dan `WIFI_PASSWORD` (jaringan 2.4 GHz).
+2. Isi `SERVER_BASE_URL` dengan alamat server lokal (`http://IP-PC-ANDA:8000`) atau URL produksi (`https://smarthome-fawn.vercel.app`).
+3. Samakan `DEVICE_TOKEN` dengan nilai `IOT_DEVICE_TOKEN` di server (bisa disalin langsung dari bagian **Koneksi ESP32** di halaman Kontrol).
+4. Upload ke ESP32 dan buka Serial Monitor di `115200 baud`.
 
-### Endpoint API ESP32 (Header wajib: `X-Device-Token`)
+### Ringkasan API Perangkat
 
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| `POST` | `/api/v1/device/telemetry` | Kirim data sensor & langsung menerima `pending_commands` |
-| `GET` | `/api/v1/device/commands` | Tarik antrean perintah jarak jauh |
-| `POST` | `/api/v1/device/ack` | Konfirmasi perintah diterima/ditolak oleh ESP32 |
-| `POST` | `/api/v1/device/log` | Kirim log debug/error ke Debug Center |
-| `GET` | `/api/v1/device/config` | Sinkronisasi aturan otomasi saat ESP32 boot |
+Semua endpoint perangkat wajib menyertakan header `X-Device-Token`:
 
-*(Jika ingin memakai MQTT broker lokal, jalankan `mosquitto -c mosquitto/mosquitto.conf -v` dan `php artisan smarthome:mqtt-listen`, serta lihat referensi di `firmware/mqtt_contract_example.ino`.)*
+- `POST /api/v1/device/telemetry` — kirim data sensor sekaligus mengambil antrean perintah terbaru
+- `GET /api/v1/device/commands` — tarik antrean perintah jarak jauh
+- `POST /api/v1/device/ack` — kirim konfirmasi perintah berhasil/gagal dijalankan
+- `POST /api/v1/device/log` — kirim catatan error/diagnostik ke halaman Debug
+- `GET /api/v1/device/config` — sinkronisasi aturan otomasi dan status lampu saat ESP32 menyala
 
-## Deployment ke Vercel
+*(Jika ingin memakai MQTT lokal, file konfigurasi tersedia di `mosquitto/mosquitto.conf`, jalankan listener dengan `php artisan smarthome:mqtt-listen`, dan lihat contoh payload di `firmware/mqtt_contract_example.ino`.)*
 
-Project ini menyertakan [`Dockerfile.vercel`](Dockerfile.vercel) dan [`docker/entrypoint.sh`](docker/entrypoint.sh) untuk deployment container Laravel 13 langsung di Vercel. Atur environment variables (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `IOT_DEVICE_TOKEN`, `IOT_COMMAND_TRANSPORT=http`, serta konfigurasi `DB_CONNECTION`/`DB_URL` jika memakai database cloud persisten) lalu deploy dari branch `main`.
+---
 
-## Aplikasi Android (PWA & APK Native via Capacitor)
+## Memasang di Android (PWA & APK)
 
-Aplikasi ini sudah siap dipasang sebagai aplikasi Android dengan 2 cara:
+Web ini bisa dipakai sebagai aplikasi Android lewat dua cara:
 
-1. **Install Instan di HP Android (PWA Standalone):**
-   - Buka `https://smarthome-fawn.vercel.app` di Chrome Android, lalu ketuk tombol **Pasang** di Beranda (atau menu Chrome → **Tambahkan ke layar utama / Install app**).
-   - Dilengkapi ikon adaptif PNG (`192×192`, `512×512`, `maskable`), halaman offline (`public/offline.html`), dan **App Shortcuts** (tekan lama ikon untuk langsung ke Lampu, Kontrol, atau Debug).
-2. **Build File `.apk` / `.aab` Android Studio (Capacitor):**
-   Konfigurasi sudah tersedia di `package.json` dan `capacitor.config.json`:
+1. **Langsung dari Chrome Android (PWA):**
+   Buka https://smarthome-fawn.vercel.app di Chrome HP, lalu ketuk banner **Pasang** di Beranda atau pilih menu Chrome → **Tambahkan ke layar utama**.
+2. **Build APK Native (Capacitor + Android Studio):**
+   Konfigurasi Capacitor sudah disiapkan di `capacitor.config.json` dan `package.json`:
    ```bash
    npm install
-   npm run android:add
+   npm run android:sync
    npm run android:open
    ```
-   Lalu di Android Studio pilih **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+   Di Android Studio, pastikan **Gradle JDK** memakai **JDK 21** (bukan JDK 25), lalu pilih **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
-## Pengujian
+---
+
+## Menjalankan Pengujian
 
 ```bash
 vendor/bin/phpunit
