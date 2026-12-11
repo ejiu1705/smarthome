@@ -60,12 +60,15 @@ const bool PUMP_ACTIVE_LOW = true;
 const unsigned long MAX_PUMP_RUNTIME_MS = 60000UL;
 
 bool pumpState = false;
+bool heartbeatNeeded = false;
 unsigned long pumpStartedMs = 0;
 unsigned long lastPollMs = 0;
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastWifiTryMs = 0;
 unsigned long wifiBackoffMs = 2000UL;
 bool wasWifiConnected = false;
+
+void handleCommand(JsonObject cmd);
 
 void applyPumpHardware(bool on) {
   pumpState = on;
@@ -134,9 +137,20 @@ void sendHeartbeat() {
   String body;
   serializeJson(doc, body);
   int code = http.POST(body);
+  String resp = (code >= 200 && code < 300) ? http.getString() : "";
   Serial.printf("[ONLINE] Heartbeat -> HTTP %d | POMPA=%s | RSSI=%d dBm\n",
                 code, pumpState ? "ON" : "OFF", WiFi.RSSI());
-  http.end();
+  http.end(); // Tutup socket TLS dulu sebelum memproses pending_commands
+
+  if (resp.length() > 0) {
+    JsonDocument respDoc;
+    if (deserializeJson(respDoc, resp) == DeserializationError::Ok) {
+      JsonArray pending = respDoc["pending_commands"].as<JsonArray>();
+      for (JsonObject cmd : pending) {
+        handleCommand(cmd);
+      }
+    }
+  }
 }
 
 void handleCommand(JsonObject cmd) {
@@ -151,13 +165,13 @@ void handleCommand(JsonObject cmd) {
     if (strcmp(action, "on") == 0) {
       applyPumpHardware(true);
       sendAck(reqId, true, "Dinamo pompa air dinyalakan");
-      sendHeartbeat();
+      heartbeatNeeded = true;
       return;
     }
     if (strcmp(action, "off") == 0) {
       applyPumpHardware(false);
       sendAck(reqId, true, "Dinamo pompa air dimatikan");
-      sendHeartbeat();
+      heartbeatNeeded = true;
       return;
     }
   }
@@ -166,13 +180,13 @@ void handleCommand(JsonObject cmd) {
   if (strcmp(device, "system") == 0 && strcmp(action, "safe_mode") == 0) {
     applyPumpHardware(false);
     sendAck(reqId, true, "Safe mode: dinamo pompa air dimatikan");
-    sendHeartbeat();
+    heartbeatNeeded = true;
     return;
   }
 
   if (strcmp(device, "system") == 0 && strcmp(action, "ping_status") == 0) {
     sendAck(reqId, true, "ESP32 online (mode tes dinamo pompa air)");
-    sendHeartbeat();
+    heartbeatNeeded = true;
     return;
   }
 
@@ -193,16 +207,18 @@ void pollCommands() {
   if (!startHttp(http, client, String("/api/v1/device/commands?device_id=") + DEVICE_ID)) return;
 
   int code = http.GET();
-  if (code == 200) {
+  String resp = (code == 200) ? http.getString() : "";
+  http.end(); // Tutup socket TLS dulu sebelum memproses perintah & kirim ACK
+
+  if (resp.length() > 0) {
     JsonDocument doc;
-    if (deserializeJson(doc, http.getString()) == DeserializationError::Ok) {
+    if (deserializeJson(doc, resp) == DeserializationError::Ok) {
       JsonArray commands = doc["commands"].as<JsonArray>();
       for (JsonObject cmd : commands) {
         handleCommand(cmd);
       }
     }
   }
-  http.end();
 }
 
 void maintainWifiNonBlocking() {
@@ -269,8 +285,9 @@ void loop() {
     pollCommands();
   }
 
-  // Kirim status Online & status Pompa ke Dashboard setiap 5 detik
-  if (now - lastHeartbeatMs >= 5000UL) {
+  // Kirim status Online & status Pompa segera setelah ada perubahan, atau tiap 5 detik
+  if (heartbeatNeeded || (now - lastHeartbeatMs >= 5000UL)) {
+    heartbeatNeeded = false;
     lastHeartbeatMs = now;
     sendHeartbeat();
   }

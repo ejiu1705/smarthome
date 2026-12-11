@@ -34,11 +34,14 @@ const char* DEVICE_TOKEN    = "sh_prod_84b7a1f39c0e2d6574b8c9a1234f5e6d7890ab12c
 const int PIN_LED = 2; // LED built-in ESP32 (ubah jika pakai pin lain, misal 23)
 
 bool ledState = false;
+bool heartbeatNeeded = false;
 unsigned long lastPollMs = 0;
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastWifiTryMs = 0;
 unsigned long wifiBackoffMs = 2000UL;
 bool wasWifiConnected = false;
+
+void handleCommand(JsonObject cmd);
 
 bool startHttp(HTTPClient& http, WiFiClientSecure& client, const String& path) {
   client.setInsecure();
@@ -91,9 +94,20 @@ void sendHeartbeat() {
   String body;
   serializeJson(doc, body);
   int code = http.POST(body);
+  String resp = (code >= 200 && code < 300) ? http.getString() : "";
   Serial.printf("[ONLINE] Heartbeat -> HTTP %d | LED=%s | RSSI=%d dBm\n",
                 code, ledState ? "ON" : "OFF", WiFi.RSSI());
   http.end();
+
+  if (resp.length() > 0) {
+    JsonDocument respDoc;
+    if (deserializeJson(respDoc, resp) == DeserializationError::Ok) {
+      JsonArray pending = respDoc["pending_commands"].as<JsonArray>();
+      for (JsonObject cmd : pending) {
+        handleCommand(cmd);
+      }
+    }
+  }
 }
 
 void handleCommand(JsonObject cmd) {
@@ -110,21 +124,21 @@ void handleCommand(JsonObject cmd) {
         ledState = true;
         digitalWrite(PIN_LED, HIGH);
         sendAck(reqId, true, "Lampu LED dinyalakan");
-        sendHeartbeat();
+        heartbeatNeeded = true;
         return;
       }
       if (strcmp(action, "off") == 0 || strcmp(action, "all_off") == 0) {
         ledState = false;
         digitalWrite(PIN_LED, LOW);
         sendAck(reqId, true, "Lampu LED dimatikan");
-        sendHeartbeat();
+        heartbeatNeeded = true;
         return;
       }
       if (strcmp(action, "toggle") == 0) {
         ledState = !ledState;
         digitalWrite(PIN_LED, ledState ? HIGH : LOW);
         sendAck(reqId, true, ledState ? "Lampu LED dinyalakan" : "Lampu LED dimatikan");
-        sendHeartbeat();
+        heartbeatNeeded = true;
         return;
       }
     }
@@ -134,13 +148,13 @@ void handleCommand(JsonObject cmd) {
     ledState = false;
     digitalWrite(PIN_LED, LOW);
     sendAck(reqId, true, "Safe mode: lampu LED dimatikan");
-    sendHeartbeat();
+    heartbeatNeeded = true;
     return;
   }
 
   if (strcmp(device, "system") == 0 && strcmp(action, "ping_status") == 0) {
     sendAck(reqId, true, "ESP32 online (mode tes 1 lampu)");
-    sendHeartbeat();
+    heartbeatNeeded = true;
     return;
   }
 
@@ -153,16 +167,18 @@ void pollCommands() {
   if (!startHttp(http, client, String("/api/v1/device/commands?device_id=") + DEVICE_ID)) return;
 
   int code = http.GET();
-  if (code == 200) {
+  String resp = (code == 200) ? http.getString() : "";
+  http.end();
+
+  if (resp.length() > 0) {
     JsonDocument doc;
-    if (deserializeJson(doc, http.getString()) == DeserializationError::Ok) {
+    if (deserializeJson(doc, resp) == DeserializationError::Ok) {
       JsonArray commands = doc["commands"].as<JsonArray>();
       for (JsonObject cmd : commands) {
         handleCommand(cmd);
       }
     }
   }
-  http.end();
 }
 
 void maintainWifiNonBlocking() {
@@ -216,8 +232,9 @@ void loop() {
     pollCommands();
   }
 
-  // Kirim status Online ke Dashboard setiap 5 detik
-  if (now - lastHeartbeatMs >= 5000UL) {
+  // Kirim status Online ke Dashboard segera setelah ada perubahan, atau tiap 5 detik
+  if (heartbeatNeeded || (now - lastHeartbeatMs >= 5000UL)) {
+    heartbeatNeeded = false;
     lastHeartbeatMs = now;
     sendHeartbeat();
   }
