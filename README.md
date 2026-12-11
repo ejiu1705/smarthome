@@ -98,10 +98,11 @@ Buka `http://127.0.0.1:8000` di browser dan masuk menggunakan akun demo (`demo@s
 
 ## Menghubungkan ke ESP32 (Arduino IDE)
 
-Ada dua pilihan program di folder `firmware/`:
+Ada tiga pilihan program di folder `firmware/`:
 
-1. **[`firmware/esp32_test_1_lampu.ino`](firmware/esp32_test_1_lampu.ino)** — versi paling sederhana untuk uji coba awal dengan 1 lampu saja (LED bawaan GPIO 2 atau relay 1 channel).
-2. **[`firmware/esp32_smarthome_remote.ino`](firmware/esp32_smarthome_remote.ino)** — versi lengkap untuk semua lampu manual, sensor, pintu servo, pompa, buzzer, aturan otomasi, dan perintah recovery.
+1. **[`firmware/esp32_test_1_lampu.ino`](firmware/esp32_test_1_lampu.ino)** — versi sederhana untuk uji coba awal 1 lampu saja (LED bawaan GPIO 2 atau relay 1 channel).
+2. **[`firmware/esp32_test_1_pompa.ino`](firmware/esp32_test_1_pompa.ino)** — versi sederhana khusus uji coba 1 **dinamo pompa air** lewat modul relay/MOSFET di GPIO 26 (aman, non-strapping, dilengkapi safety timeout).
+3. **[`firmware/esp32_smarthome_remote.ino`](firmware/esp32_smarthome_remote.ino)** — versi lengkap untuk semua lampu manual, sensor, pintu servo, pompa, buzzer, aturan otomasi, captive portal Wi-Fi, dan perintah recovery.
 
 Langkah singkat di Arduino IDE (cukup pasang *ESP32 Board Package* dan library `ArduinoJson`):
 1. Isi `WIFI_SSID` dan `WIFI_PASSWORD` (jaringan 2.4 GHz).
@@ -123,13 +124,23 @@ Semua endpoint perangkat wajib menyertakan header `X-Device-Token`:
 
 ---
 
-## Memasang di Android (PWA & APK)
+## Unduh Aplikasi Android (APK & Play Store AAB)
 
-Web ini bisa dipakai sebagai aplikasi Android lewat dua cara:
+Aplikasi Android siap pasang mendukung minimal **Android 8.0 (Oreo / API 26)** hingga **Android 15 (API 35)**.
+
+| Versi | Jenis | Minimal Android | Ukuran | Link Download Langsung (GitHub) | Mirror MediaFire |
+|---|---|---|---|---|---|
+| **v2.2.0 (Terbaru)** | APK Siap Pasang di HP | Android 8.0+ | 3.05 MB | [Download SmartHome-v2.2.0-android8+.apk](https://github.com/ejiu1705/smarthome/raw/main/android/SmartHome-v2.2.0-android8+.apk) | *(Tempel link MediaFire Anda di sini)* |
+| **v2.2.0 (Terbaru)** | AAB Google Play Store | Android 8.0+ | 2.90 MB | [Download SmartHome-v2.2.0-android8+.aab](https://github.com/ejiu1705/smarthome/raw/main/android/SmartHome-v2.2.0-android8+.aab) | *(Tempel link MediaFire Anda di sini)* |
+| v2.1.0 | APK | Android 8.0+ | 3.05 MB | [Download SmartHome-v2.1.0-android8+.apk](https://github.com/ejiu1705/smarthome/raw/main/android/SmartHome-v2.1.0-android8+.apk) | *(Opsional)* |
+
+> **Cara pasang APK di HP Android:** Klik link download di atas → buka file `.apk` yang terunduh → izinkan *Pasang aplikasi dari sumber tidak dikenal* jika diminta → klik **Pasang**.
+
+### Opsi Lain: PWA & Build Sendiri (Capacitor + Android Studio)
 
 1. **Langsung dari Chrome Android (PWA):**
    Buka https://smarthome-fawn.vercel.app di Chrome HP, lalu ketuk banner **Pasang** di Beranda atau pilih menu Chrome → **Tambahkan ke layar utama**.
-2. **Build APK Native (Capacitor + Android Studio):**
+2. **Build APK Sendiri (Capacitor + Android Studio):**
    Konfigurasi Capacitor sudah disiapkan di `capacitor.config.json` dan `package.json`:
    ```bash
    npm install
@@ -139,7 +150,7 @@ Web ini bisa dipakai sebagai aplikasi Android lewat dua cara:
    Di Android Studio, pastikan **Gradle JDK** memakai **JDK 21** (bukan JDK 25), lalu pilih **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
 ---
-SQM1kCFnVgCXSxOH
+
 ## Menjalankan Pengujian
 
 ```bash
