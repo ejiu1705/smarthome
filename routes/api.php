@@ -1,14 +1,14 @@
 <?php
 
-use App\Http\Controllers\DeviceIngestionController;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
+use App\\Http\\Controllers\\DeviceIngestionController;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Route;
 
 Route::get('/v1/health', function () {
     $dbOk = true;
     try {
         DB::select('SELECT 1');
-    } catch (\Throwable $e) {
+    } catch (\\Throwable $e) {
         $dbOk = false;
     }
 
@@ -27,3 +27,6 @@ Route::middleware(['device.token', 'throttle:120,1'])->prefix('v1/device')->grou
     Route::post('/ack', [DeviceIngestionController::class, 'ack']);
     Route::get('/config', [DeviceIngestionController::class, 'config']);
 });
+
+// Native Android API (Sanctum token auth); existing ESP32 routes above remain unchanged.
+require __DIR__.'/mobile-api-routes.php';
