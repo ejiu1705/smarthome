@@ -1,19 +1,24 @@
-# Stage 1: Install production PHP dependencies cleanly without shipping Composer/Git in runtime
+# Stage 1: Resolve/install runtime dependencies without shipping Composer in the runtime image.
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install \
+
+# The checked-in lock predates laravel/sanctum. Resolve that single new runtime
+# dependency during the image build; Composer updates the in-image lock and keeps
+# the already-locked Laravel/application dependencies unless resolution requires otherwise.
+RUN composer update laravel/sanctum \
     --no-dev \
     --no-interaction \
     --no-progress \
     --no-scripts \
     --no-autoloader \
     --prefer-dist
+
 COPY app ./app
 COPY database ./database
 RUN composer dump-autoload --optimize --no-dev --no-interaction
 
-# Stage 2: Slim PHP 8.4 + Apache production runtime
+# Stage 2: Slim PHP 8.4 + Apache production runtime.
 FROM php:8.4-apache AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -49,7 +54,7 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
     && php artisan view:cache --no-interaction || true \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache \
-    && sed -i 's/\r$//' docker/entrypoint.sh \
+    && sed -i 's/\\r$//' docker/entrypoint.sh \
     && chmod +x docker/entrypoint.sh
 
 EXPOSE 80
