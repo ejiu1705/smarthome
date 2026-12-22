@@ -1,29 +1,29 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api;
+namespace App\Http\Controllers\Api;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\AutomationRule;
-use App\\Models\\Device;
-use App\\Models\\DeviceCommand;
-use App\\Models\\DeviceLog;
-use App\\Models\\SensorReading;
-use App\\Models\\SmartLamp;
-use App\\Models\\User;
-use App\\Services\\AlertNotificationService;
-use App\\Services\\CommandDispatchService;
-use App\\Services\\DiagnosticsService;
-use App\\Services\\TelemetryIngestionService;
-use Illuminate\\Auth\\Events\\PasswordReset;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Facades\\Password;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\Rules\\Password as PasswordRule;
+use App\Http\Controllers\Controller;
+use App\Models\AutomationRule;
+use App\Models\Device;
+use App\Models\DeviceCommand;
+use App\Models\DeviceLog;
+use App\Models\SensorReading;
+use App\Models\SmartLamp;
+use App\Models\User;
+use App\Services\AlertNotificationService;
+use App\Services\CommandDispatchService;
+use App\Services\DiagnosticsService;
+use App\Services\TelemetryIngestionService;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 /**
  * Token-authenticated JSON API for the native Android client.
@@ -446,7 +446,7 @@ class MobileApiController extends Controller
         return $this->success($schedule->load('lamp'), 'Jadwal berhasil dibuat.', 201);
     }
 
-    public function toggleSchedule(Request $request, \\App\\Models\\DeviceSchedule $schedule): JsonResponse
+    public function toggleSchedule(Request $request, \App\Models\DeviceSchedule $schedule): JsonResponse
     {
         abort_unless($schedule->user_id === $request->user()->id, 404);
         $data = $request->validate(['enabled' => ['required', 'boolean']]);
@@ -454,7 +454,7 @@ class MobileApiController extends Controller
         return $this->success($schedule->fresh()->load('lamp'), 'Status jadwal diperbarui.');
     }
 
-    public function deleteSchedule(Request $request, \\App\\Models\\DeviceSchedule $schedule): JsonResponse
+    public function deleteSchedule(Request $request, \App\Models\DeviceSchedule $schedule): JsonResponse
     {
         abort_unless($schedule->user_id === $request->user()->id, 404);
         $schedule->delete();
