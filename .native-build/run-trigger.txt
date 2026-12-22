@@ -1,0 +1,1 @@
+Build native Android APK from source snapshot and run emulator installation smoke test.
