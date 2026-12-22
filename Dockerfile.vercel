@@ -49,9 +49,10 @@ WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
 COPY . .
 
+# Do not run Artisan route/view caching during image build: Vercel injects APP_KEY
+# at runtime, while AppServiceProvider intentionally rejects a missing production key.
+# Laravel will load routes/views normally and the build does not need application secrets.
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && php artisan route:cache --no-interaction || true \
-    && php artisan view:cache --no-interaction || true \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache \
     && sed -i 's/\\r$//' docker/entrypoint.sh \
