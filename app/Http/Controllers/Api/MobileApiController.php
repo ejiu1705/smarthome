@@ -68,8 +68,18 @@ class MobileApiController extends Controller
             return $this->failure('Email atau password tidak sesuai.', 422);
         }
 
+        // Existing web accounts may not have an ESP32 device provisioned yet.
+        // Return a device secret only when a new default device is created.
+        $deviceInfo = Device::ensureDefaultForUser($user);
+
         $token = $user->createToken('smarthome-android')->plainTextToken;
-        return $this->success(['token' => $token, 'user' => $this->publicUser($user)], 'Login berhasil.');
+        $response = ['token' => $token, 'user' => $this->publicUser($user)];
+        if (!empty($deviceInfo['plain_token'])) {
+            $response['device_key'] = $deviceInfo['device']->device_key;
+            $response['device_token'] = $deviceInfo['plain_token'];
+        }
+
+        return $this->success($response, 'Login berhasil.');
     }
 
     public function register(Request $request): JsonResponse
