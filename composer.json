@@ -6,8 +6,9 @@
   "keywords": ["laravel", "smarthome", "iot", "mqtt"],
   "license": "MIT",
   "require": {
-    "php": "^8.3",
     "laravel/framework": "^13.0",
+    "laravel/sanctum": "^4.5",
+    "php": "^8.3",
     "php-mqtt/client": "^2.3"
   },
   "require-dev": {
@@ -22,7 +23,11 @@
       "Database\\Seeders\\": "database/seeders/"
     }
   },
-  "autoload-dev": {"psr-4": {"Tests\\": "tests/"}},
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
   "scripts": {
     "setup": [
       "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
@@ -33,8 +38,19 @@
     "dev": ["Composer\\Config::disableProcessTimeout", "@php artisan serve"],
     "test": ["@php artisan test"]
   },
-  "extra": {"laravel": {"dont-discover": []}},
-  "config": {"optimize-autoloader": true, "preferred-install": "dist", "sort-packages": true, "allow-plugins": {"php-http/discovery": true}},
+  "extra": {
+    "laravel": {
+      "dont-discover": []
+    }
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "preferred-install": "dist",
+    "sort-packages": true,
+    "allow-plugins": {
+      "php-http/discovery": true
+    }
+  },
   "minimum-stability": "stable",
   "prefer-stable": true
 }
