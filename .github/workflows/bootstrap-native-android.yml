@@ -1,0 +1,132 @@
+name: Bootstrap SmartHome Native Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-android-liquid-glass]
+    paths:
+      - '.native-build/run-trigger.txt'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and unpack native implementation
+        run: |
+          cat .native-build/chunks/chunk-* > .native-build/smarthome-native-changes.zip.b64
+          base64 --decode .native-build/smarthome-native-changes.zip.b64 > .native-build/smarthome-native-changes.zip
+          unzip -oq .native-build/smarthome-native-changes.zip -d .
+      - name: Set up PHP 8.3 and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, mbstring, openssl, pdo, pdo_sqlite, sqlite3, tokenizer, xml, ctype, fileinfo, json
+          coverage: none
+          tools: composer:v2
+      - name: Resolve Sanctum and update lock
+        run: composer update laravel/sanctum --with-all-dependencies --no-interaction --no-progress --prefer-dist
+      - name: Validate Composer metadata
+        run: composer validate --no-check-publish
+      - name: Prepare CI environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Verify mobile routes
+        run: php artisan route:list --path=api/v1/mobile
+      - name: Run Laravel feature tests
+        run: php artisan test
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+      - name: Upload Composer lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: smarthome-composer-lock
+          path: composer.lock
+          if-no-files-found: error
+          retention-days: 3
+
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and unpack native implementation
+        run: |
+          cat .native-build/chunks/chunk-* > .native-build/smarthome-native-changes.zip.b64
+          base64 --decode .native-build/smarthome-native-changes.zip.b64 > .native-build/smarthome-native-changes.zip
+          unzip -oq .native-build/smarthome-native-changes.zip -d .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+      - name: Install Android API 36 and Build Tools 36
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+      - name: Build installable debug APK
+        working-directory: android-native
+        run: ./gradlew --no-daemon --console=plain clean assembleDebug -PAPI_BASE_URL=https://smarthome-fawn.vercel.app/
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartHome-Native-debug-apk
+          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  emulator-install-test:
+    runs-on: ubuntu-latest
+    needs: android-build
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SmartHome-Native-debug-apk
+          path: artifacts
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r artifacts/app-debug.apk
+            adb shell monkey -p id.smarthome.nativeapp 1
+            sleep 8
+            adb shell pidof id.smarthome.nativeapp
+            adb shell dumpsys package id.smarthome.nativeapp | grep -E 'versionName|versionCode'
+
+  publish-source:
+    runs-on: ubuntu-latest
+    needs: [backend-check, android-build, emulator-install-test]
+    if: ${{ needs.backend-check.result == 'success' && needs.android-build.result == 'success' && needs.emulator-install-test.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source snapshot
+        run: unzip -oq .native-build/smarthome-native-changes.zip -d .
+      - uses: actions/download-artifact@v4
+        with:
+          name: smarthome-composer-lock
+          path: refreshed-lock
+      - name: Commit validated source and lock file
+        run: |
+          cp refreshed-lock/composer.lock composer.lock
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add native SmartHome Android app and mobile API'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
