@@ -1,14 +1,14 @@
 <?php
 
-use App\\Http\\Controllers\\DeviceIngestionController;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\DeviceIngestionController;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/health', function () {
     $dbOk = true;
     try {
         DB::select('SELECT 1');
-    } catch (\\Throwable $e) {
+    } catch (\Throwable $e) {
         $dbOk = false;
     }
 
